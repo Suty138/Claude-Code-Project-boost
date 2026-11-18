@@ -63,6 +63,7 @@ claude-md/
   projects-root.CLAUDE.md  goes to <projects root>/CLAUDE.md: layout per level, your environment
 hooks/bash-guard.js      optional PreToolUse hook that blocks in-place sed/heredoc edits and similar
 install.sh
+CLAUDE.md, docs/         this repo's own project docs (it is itself an L2 PoC); not installed
 ```
 
 ## Install
