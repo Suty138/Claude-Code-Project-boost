@@ -1,0 +1,108 @@
+# Claude Code: level-based project workflow
+
+Stop rewriting `CLAUDE.md`, `PLAN.md` and review docs for every new project. This kit gives
+[Claude Code](https://claude.com/claude-code) a project lifecycle with three levels. Each level
+gets exactly the files and rules it needs, and projects only move **up** a level.
+
+| | **L1 Brainstorm** | **L2 PoC** | **L3 Project** |
+|---|---|---|---|
+| For | Exploring ideas, quick mockups | Proving one question | Building it for real |
+| Lives in | The session's own folder; gone with the session | `<projects root>/<name>` | Same, plus git and a private GitHub repo |
+| Docs | None | `CLAUDE.md`, `docs/PLAN.md`, Decision Log | Full set: plan, decisions, changelog, reviews, guides, release runbook |
+| Git, PRs, reviews | No | No | Yes |
+| Who works | The session | The session | Opus plans and reviews; Sonnet agents build, test, review and document |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/np` | **New project.** Run it as the first thing in a new session. Asks the level and sets it up. L2 can start from an archived idea. `/np status` shows the level. |
+| `/npp` | **Promote** one level up (L1 → L2 → L3), after gate questions. Never goes down. |
+| `/npa` | **Archive.** An L1 brainstorm goes to `<projects root>/_ideas/`; an L2/L3 project is parked with a "where we stopped" note. Then the session archives itself: the state lives in files, not the chat. |
+| `/npa resume` | From **any** session: lists every parked project and unused idea, and picks one up. |
+
+### Promotion gates
+
+- **L1 → L2:** which one idea goes forward (and why the others were dropped), what the PoC must
+  prove and what evidence settles it, type, audience, languages, folder name.
+- **L2 → L3:** did the PoC answer its question (with evidence), stack and hosting, what happens to
+  the PoC code (base / reference / thrown away), high-risk areas, the GitHub repo.
+
+Every promotion, park and resume adds a row to the project's Decision Log.
+
+## L3: orchestration and PR risk categories
+
+At L3 the main session (Opus, high effort) plans and reviews. It doesn't write the code itself.
+
+- **Agents** (Sonnet, medium effort): `implementer`, `code-reviewer`, `regression-tester`,
+  `docs-updater`. Haiku only does mechanical work such as searches, log reading and link checks.
+  At most 3 agents run at once, each in its own worktree, and no two agents edit the same files.
+- **The review loop runs once:** build → review → one fix round → re-check of those findings
+  only. Anything still open brings the human back in. Agents never ping-pong with each other.
+- **Every PR gets a risk category** in the plan:
+  - **Low** (docs, tests, text, styling) and **Medium** (feature code outside risky areas) merge
+    **automatically** once every gate is green: review, regression tests, docs, CI, Opus's own
+    review, and the diff matches the brief.
+  - **High** (auth, payments, migrations, personal data, DNS/mail, security headers, CI/deploy,
+    secrets, data deletion, major upgrades) **always waits for the owner's approval**.
+  - When unsure, it's High. The category can go up, never down.
+  - Automatic merges only reach `main`. Releases and production always need an explicit go.
+
+## What's in here
+
+```
+skills/
+  np/ npp/ npa/          the lifecycle commands
+  merge-pr/              safe merges (conflicts, tests, stacked PRs, the L3 auto-merge rule)
+  prove-bug/             no fix until the cause is proven with a failing test, then mutation-checked
+  release/               end-to-end release that stops for an explicit go before production
+agents/                  implementer, code-reviewer, regression-tester, docs-updater
+templates/L2/ L3/        the files /np and /npp create
+claude-md/
+  global.CLAUDE.md       goes to ~/.claude/CLAUDE.md: levels, orchestration, PR categories, working rules
+  projects-root.CLAUDE.md  goes to <projects root>/CLAUDE.md: layout per level, your environment
+hooks/bash-guard.js      optional PreToolUse hook that blocks in-place sed/heredoc edits and similar
+install.sh
+```
+
+## Install
+
+Requirements: Claude Code. On Windows, run the installer in Git Bash. L3 also needs `git` and the
+[GitHub CLI](https://cli.github.com/) (`gh auth login`).
+
+```bash
+git clone https://github.com/Suty138/Claude-Skill-New-Project.git
+cd Claude-Skill-New-Project
+./install.sh "$HOME/Projects"      # your projects root; e.g. "D:/Code/Sandbox" on Windows
+```
+
+- The installer replaces `{{PROJECTS_ROOT}}` with your path, then copies skills, agents,
+  templates and the hook into `~/.claude`.
+- It **never overwrites** existing files unless you pass `--force`, and it never overwrites a
+  `CLAUDE.md`. If you already have one, the new rules land next to it as `CLAUDE.np-example.md`
+  for you to merge by hand.
+- It prints the `settings.json` snippet for the optional hook rather than editing your settings.
+
+Then:
+1. Fill in the *Environment* section of `<projects root>/CLAUDE.md` (OS, installed tools).
+2. Read `~/.claude/CLAUDE.md` and adjust it to how you work. It is opinionated: it challenges
+   before building, requires visual checks for UI work, fact-checks docs, and so on.
+3. Start a new Claude Code session and run `/np`.
+
+## Things to know
+
+- **L1 work is gone when you delete its session.** Every L1 reply that changes a mockup reminds
+  you of this. Use `/npp` or `/npa` to keep it.
+- **No git at L2** is a deliberate trade-off: speed over undo.
+- **Commit identity:** at L3 the skill checks `git var GIT_AUTHOR_IDENT` before the first commit,
+  and stops if it shows a real name or work email. For a pseudonymous setup, use your GitHub
+  no-reply address (`<id>+<login>@users.noreply.github.com`).
+- **Load-time context:** `/np`, `/npp` and `/npa` use the skill `` !`command` `` syntax to collect
+  the folder, level and idea list before Claude reads them, which saves tool round trips. The
+  commands are bash.
+- Projects that existed before you installed this have no level line. They are treated as L3 for
+  the rules, but **never auto-merge** until they get an explicit `Level: 3` line.
+
+## License
+
+[MIT](LICENSE)

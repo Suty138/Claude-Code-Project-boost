@@ -1,0 +1,96 @@
+---
+name: np
+description: New project — run as the first thing in a new session. Asks the level (L1 Brainstorm, L2 PoC, L3 Project) and sets it up; L2 can start from an archived idea in _ideas. Also "/np status". Promote with /npp, archive or park with /npa. Use when the user starts something new or says "new project", "bootstrap", "np".
+argument-hint: "[status | idea in a few words]"
+model: sonnet
+---
+
+# /np — new project
+
+Rules per level: `~/.claude/CLAUDE.md` → *Project levels*. Templates: `~/.claude/templates/L2/`,
+`~/.claude/templates/L3/`. Archived ideas: `{{PROJECTS_ROOT}}/_ideas/`.
+**Never overwrite an existing file.** `/np status` → say level and status, stop.
+
+**Speed:** everything needed to start is gathered below at load time. Don't run `ls`, `cat` or
+`find` to rediscover it, don't read the global CLAUDE.md or the L2 templates, and ask everything
+in as few `AskUserQuestion` calls as possible.
+
+## Context (gathered when the skill loaded)
+
+- Working directory: !`pwd`
+- Level line: !`grep -m1 '^Level:' CLAUDE.md 2>/dev/null || echo "none"`
+- Git: !`git rev-parse --is-inside-work-tree 2>/dev/null || echo "no git"`
+- Files here: !`ls -A 2>/dev/null | head -15 | tr '\n' ' '; echo`
+- Archived ideas (newest first): !`cd "{{PROJECTS_ROOT}}/_ideas" 2>/dev/null && for d in $(ls -t | head -5); do echo "  - $d: $(head -1 "$d/IDEA.md" 2>/dev/null)"; done; echo "  (end)"`
+
+## Current level
+
+- `Level:` line present → that is the level (only source of truth).
+- No line, directory is the session's own temporary folder (not under `{{PROJECTS_ROOT}}`, no git)
+  → nothing started yet (or L1).
+- A project folder with a `CLAUDE.md` but no level line → ask the owner; don't guess.
+
+## Start
+
+1. **Fresh start?** From the context above: a level line, or files beyond the session's own
+   setup → say so and offer `/npp` or `/np status` instead.
+2. **One `AskUserQuestion`** with:
+   - **Level:** L1 Brainstorm (ideas and mockups; gone with the session) · L2 PoC (folder in
+     `{{PROJECTS_ROOT}}`, plan + decision log, no git) · L3 Project (git, full docs, Opus plans and
+     agents build).
+   - Only if archived ideas exist: **"If L2 — start from an archived idea?"** with up to 3 of the
+     newest as options plus "Fresh".
+
+### L1 Brainstorm
+
+- Stay in the session's own folder: no folder under `{{PROJECTS_ROOT}}`, no docs, no git.
+- Explore options side by side, quick standalone-HTML mockups (the visual check still applies),
+  challenge the idea.
+- Every reply that creates or changes a mockup ends with:
+  *"Level 1: this lives only in this session. `/npp` promotes it, `/npa` archives it."*
+
+### L2 PoC
+
+1. If an idea was chosen, read only its `IDEA.md`.
+2. **One `AskUserQuestion`**, skipping what is known (from the idea or the user's words). Offer
+   concrete suggestions as options so the owner can click instead of type ("Other" stays open):
+   - **Folder name:** 1–2 suggestions derived from the idea.
+   - **Type:** app / website / tool / document.
+   - **Languages:** EN · DE + EN · NL + EN.
+   - **PoC question** (what must it prove, and what evidence settles it): 2 suggested questions.
+3. Create `{{PROJECTS_ROOT}}/<name>` (exists → stop and ask; always quote the path) and
+   write the three files below with `Write` directly — fill `{{PROJECT_NAME}}`, dates and what the
+   answers give; leave the rest as visible `{{…}}`. Never invent commands, hosts, prices or dates.
+
+   <template path="CLAUDE.md">
+   !`cat ~/.claude/templates/L2/CLAUDE.md`
+   </template>
+
+   <template path="docs/PLAN.md">
+   !`cat ~/.claude/templates/L2/docs/PLAN.md`
+   </template>
+
+   <template path="docs/decisions/Decision-Log.md">
+   !`cat ~/.claude/templates/L2/docs/decisions/Decision-Log.md`
+   </template>
+4. From an idea: copy its mockups and assets into the folder (`cp`, list what was copied), write
+   PLAN §2 *Where it came from* and Decision Log D1 from its `IDEA.md`, and append
+   `Used for <name> on <date>.` to that `IDEA.md`. Leave the idea folder in place.
+5. `change_directory` to the folder. No git, no code review, no test suite unless the PoC
+   question needs one.
+
+### L3 Project
+
+1. **Model check:** planning runs on Opus, high effort. Otherwise ask the owner to switch (or use
+   the app's model/effort tools with their OK) before planning.
+2. Ask (one `AskUserQuestion`): folder name (= GitHub repo name); type and stack; does it deploy
+   and where; which high-risk areas apply (auth, payments, migrations, DNS/mail, personal data).
+3. Create the folder, copy `~/.claude/templates/L3/` (no `Release-Runbook.md` if it doesn't
+   deploy), fill as in L2. Add a `.gitignore` for the stack and a CI workflow running the test
+   command (stub if no code yet).
+4. `git init -b main`; check `git var GIT_AUTHOR_IDENT` is the pseudonymous identity (real name or
+   work email → stop and ask). Branch `docs/project-skeleton`, one commit.
+5. Creating the GitHub repo is outward-facing: confirm, then
+   `gh repo create <name> --private --source . --push`. Never public unless the owner says so.
+6. `change_directory` to the folder, then the first plan (global CLAUDE.md → *Orchestration*);
+   wait for approval before any agent starts.

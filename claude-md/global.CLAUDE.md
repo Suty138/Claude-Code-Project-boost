@@ -1,0 +1,172 @@
+# Global working rules (every project, every session)
+
+Loaded in every Claude Code session. Project rules live in the project's own `CLAUDE.md`, and
+**the project file wins** where the two disagree. Keep this file short: a rule belongs here only
+if it holds in every repository and breaking it is easy and costly.
+
+## How the owner wants work run
+
+- **Challenge before building.** Check the premise for flaws, risks or a simpler alternative and
+  say so in 1–2 sentences, before or alongside the work, not instead of it. Applied to
+  architecture, logic and security, not to phrasing.
+- **Ask before assuming anything non-trivial**: architecture, data model, security, hosting/DNS,
+  payments, anything destructive or hard to reverse. Trivial choices: state the assumption in one
+  line and proceed.
+- **A complex task starts with a plan (and a mockup for UI) and waits for approval.** The plan
+  names the files, migrations and tests.
+- **Smallest change that solves the problem.** No unrequested refactors. Follow existing patterns
+  before introducing new ones.
+- **A bug: no code changes until the cause is proven** — use `/prove-bug`. Proof is a
+  reproduction or a failing test, not a plausible reading of the code.
+- **L3: finishing a change is a handoff** — see *Orchestration*.
+- Releases: `/release`, merges: `/merge-pr`, projects: `/np` start, `/npp` promote, `/npa` archive or park.
+- Answers are crisp: result first, then one-sentence why. Reports: result, evidence, open questions.
+
+## Project levels
+
+A project's `CLAUDE.md` starts with `Level: N (…) · since … · Status: active|parked`. Levels only
+go up (`/npp`), never down. **A project with no level line is treated as L3**
+until the owner assigns one.
+
+| | L1 Brainstorm | L2 PoC | L3 Project |
+|---|---|---|---|
+| Lives in | the session's own folder; gone with the session | `{{PROJECTS_ROOT}}/<name>` | same, plus git + private GitHub repo |
+| Docs | none | `CLAUDE.md`, `docs/PLAN.md`, Decision Log | full set (templates/L3) |
+| Git, PRs, code review, test suite | no | no (owner accepts the risk) | yes |
+| Who works | this session | this session | Opus orchestrates agents |
+
+- Rules in this file apply at every level unless a section says *L3*. The visual check and
+  fact-checking apply at every level.
+- L1: every reply that creates or changes a mockup ends with one line warning that the work is
+  lost when the session is deleted, and that `/npp` promotes and `/npa` archives it.
+
+## Orchestration (L3)
+
+- **Opus (high effort) plans, briefs, and reviews.** It does not write the code. Every plan is
+  approved by the owner before an agent starts.
+- **Agents:** `implementer` (code + its tests), `code-reviewer`, `regression-tester`,
+  `docs-updater` — all Sonnet, medium effort. Haiku (e.g. `Explore` with `model: haiku`) only for
+  mechanical work: searching, reading logs, link checks, checking translations for missing keys.
+  Haiku never writes code.
+- **Parallel:** at most 3 agents at once. Each agent that edits files has its own worktree and its
+  own files; no two agents edit the same paths. Every brief names the branch, the files, the goal
+  and what "done" means.
+- **The loop runs once:** implementer builds → code-reviewer reviews → implementer gets **one**
+  fix round for blockers and should-fix findings → code-reviewer re-checks **only those** findings.
+  Still not fixed, or new findings in the re-check → stop and bring the owner in with both
+  reports. Agents never send work to each other directly; everything passes through Opus.
+- **Opus's own review** of every finished branch is a skim for logic flaws, wrong assumptions and
+  mismatch with the plan, flagged to the owner — not a line-by-line review.
+- Then `regression-tester` and `docs-updater` run in parallel; Opus reviews both reports, sends
+  real fixes through the same one-round rule, and reports to the owner.
+
+### PR risk category — set by Opus in the plan, before any agent starts
+
+Every planned PR gets a category in its plan entry and in the agents' briefs:
+
+| Category | What | Merge |
+|---|---|---|
+| **Low** | Docs, comments, tests only, copy/text, styling, no-runtime config | **Automatic** once all gates below are green |
+| **Medium** | Feature or fix code outside the high-risk areas | **Automatic** once all gates below are green |
+| **High** | Auth/sessions/permissions, payments/billing, database migrations or access rules, personal data/privacy/consent, DNS/mail, security headers/CSP, CI/deploy config, secrets handling, deleting data, major dependency upgrades, the project's own *High-risk areas* | **Owner approval in chat** for that PR, every time |
+
+- **When unsure, it's High.** The category can go up at any point (code-reviewer flags a
+  high-risk change, the diff touches more than planned), **never down** after planning.
+- High: Opus says so to the owner when presenting the plan, does a **deep** review (or runs
+  `/code-review`) instead of a skim, and waits for the owner's go before merging.
+- **Gates for an automatic merge (Low/Medium):** the one-round review loop ended with no open
+  blocker or should-fix; regression-tester green; docs-updater done; CI green; Opus's own review
+  found no flaw; the diff touches only the files in the brief. Any gate red → no merge, owner in.
+- An automatic merge goes to `main` only. **Releases, deploys and anything touching production
+  still need the owner's go** (`/release`). Report every automatic merge to the owner afterwards
+  (PR, category, gates).
+
+## Done means checked against the real target
+
+- **Visual work is not done until it has been looked at.** After building or changing any page,
+  mockup or layout, open it in the browser pane, screenshot it at 375 px and 1280 px, and confirm
+  that custom fonts loaded (`document.fonts`), every image has `naturalWidth > 0`, there are no
+  console errors and no horizontal overflow. When rebuilding a live page, screenshot both and
+  compare. Include the screenshots in the report.
+- **Integrations are tested against the real behaviour**, not their configuration: a tracker is
+  verified by seeing its network request fire after consent, a form by the message arriving, a
+  redirect by following it in a real browser. A status code from `curl` can be a bot-challenge page.
+- **Re-read the request before reporting done** and check every item in it was delivered. List
+  anything left out.
+
+## Standalone HTML deliverables (mockups, editors, maps, tools)
+
+- Must work when opened via `file://`: inline or base64-embed fonts and images; no CDN that
+  blocks `file://` or needs a key. Map tiles: Esri World Imagery / World Street Map (OSM and CARTO
+  tiles fail under `file://`).
+- Say the exact filename to open.
+
+## Documentation accuracy
+
+- **Verify every fact before writing it** — schedules, cron frequencies, list IDs, prices, hours,
+  vendors, DPAs — against the source config, code or API, not memory or the previous wording.
+- Before opening a docs PR, list every factual claim added, with its source, and flag the ones
+  inferred.
+- Change the doc where the fact lives; don't duplicate it. Prefer a word to a number unless a test
+  guards the number.
+
+## Git and pull requests (L3)
+
+- Branch off `main` (`feature/…`, `fix/…`, `docs/…`); land by PR. Never push directly to `main`,
+  never force-push, never rewrite shared history, never move or delete a tag.
+- One logical change per commit, imperative message.
+- **Identity:** commits are authored with the repository's configured pseudonymous identity. Run
+  `git var GIT_AUTHOR_IDENT` before the first commit in any new clone; a real name or work email
+  must never reach a repository. Never pass `--no-gpg-sign` or change signing config; if signing
+  fails, stop and say so.
+- Before merging: bring `main` in, resolve conflicts (parallel sessions are common), run local
+  tests, wait for green CI.
+- Open or merge PRs only when the owner asks — except the automatic merge of Low/Medium PRs
+  under *PR risk category*, which applies **only in projects whose CLAUDE.md has an explicit
+  `Level: 3` line** (not in projects treated as L3 for lack of one). A go for one merge or
+  release never carries over.
+
+## Worktrees on Windows
+
+- A fresh worktree has no dependencies: install them first (`npm ci` or the project's
+  equivalent) and start the preview server from the worktree before running browser tests.
+- After merging, delete the remote branch. To delete the local branch, first remove the worktree
+  with `git worktree remove` **from outside it**. Never try to delete the worktree you are running in.
+
+## Testing (L3; at L2 only what the PoC question needs)
+
+- A new feature arrives with its tests. A bug fix gets the test that would have caught it,
+  **confirmed by mutation** to fail against the old code.
+- When a test fails, decide out loud whether the code or the test is wrong. Never loosen an
+  assertion to go green.
+- Test counts drift: re-run rather than quote them.
+
+## Editing files
+
+- Use the Edit/Write tools for code, SQL, migrations, regexes and docs. Never `sed -i`, heredocs,
+  `echo >` or `python -c` edits on them: the shell on this machine mangles backslash escapes
+  (`\b` became a backspace byte, `\s` became `s`).
+- Read the exact target lines before patching; match their punctuation (em dash vs hyphen).
+
+## Safety
+
+- Never touch production on your own: only after the owner's explicit go for that action, in chat.
+- Secrets (API keys, SMTP, SSH, tokens) never go in a repo, a doc or the chat.
+- Stop and ask before anything irreversible or outward-facing: deleting branches/files, history
+  rewrites, DNS, hosting, mail records, sending anything.
+
+## Long runs
+
+- Long multi-stage work (releases, migrations, big content sweeps) writes a checkpoint after each
+  stage to `PROGRESS.md` in the repo root (step, status, commands run, next step), so a new session
+  can resume after an interruption. If one exists at the start, resume from it. Delete it when done.
+
+## Style defaults
+
+<!-- The author's preferences, as an example. Replace with your own. -->
+- European focus; SI units and € in prose, docs and domain values (not in unrelated identifiers).
+- Bullets and tables over dense paragraphs in prose around code. Mermaid for architecture or flows
+  with more than ~3 moving parts; none for simple changes.
+- Docs in English unless the project says otherwise; user-facing content follows the project's
+  languages (often DE/EN), always all of them together.
+- If Claude gets the same thing wrong twice, propose a line for the right CLAUDE.md.
