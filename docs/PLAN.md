@@ -28,9 +28,13 @@ made generic, an installer and README added. No brainstorm phase.
 
 - [x] Package the files with placeholders; personal-data scan; push to the private repo
 - [x] Installer dry run into a throwaway `HOME`: no placeholders left, re-run skips existing files
-- [ ] Clean-install test on a fresh account (Windows Git Bash; macOS/Linux if available)
-- [ ] End-to-end run: `/np` L1 → `/npa` → `/npa resume` → L2 → `/npp` → L3 (repo creation on a test repo)
-- [ ] Check the load-time `` !`command` `` context works after install (no `ls`/`cat` rediscovery steps)
+- [x] Clean install from a fresh GitHub clone into an empty `HOME`, projects root with a space in
+      its name (Windows, Git Bash) — 2026-11-18
+- [ ] Same on macOS / Linux
+- [ ] End-to-end run in Claude Code on a fresh, signed-in account: `/np` L1 → `/npa` →
+      `/npa resume` → L2 → `/npp` → L3 (repo creation on a test repo). Needs a human: a separate
+      OS user or machine with its own Claude Code login.
+- [x] Load-time `` !`command` `` lines run correctly against the installed files (bash) — 2026-11-18
 - [ ] Final personal-data scan of the whole repo and its history
 - [ ] Decide: promote to L3 and/or make the repo public
 
@@ -40,6 +44,8 @@ made generic, an installer and README added. No brainstorm phase.
 |---|---|---|
 | 2026-11-18 | Installer works into an empty `HOME`; no `{{PROJECTS_ROOT}}` left; second run skips all existing files | Dry run in a temp folder |
 | 2026-11-18 | Hook tests pass | `node hooks/bash-guard.test.js`: all 91 cases pass |
+| 2026-11-18 | Clean install from a fresh clone: 25 files, exit 0; no `{{PROJECTS_ROOT}}` left; no personal data; no CRLF; all skill/agent frontmatter valid (name = folder/file); every `~/.claude/…` path the files mention exists; every referenced agent and slash command is installed or built in (`Explore`, `/code-review`); hook tests pass from the installed copy | Fresh `gh repo clone` + `install.sh` into an empty `HOME` |
+| 2026-11-18 | Load-time commands work on a clean install: `/np` lists an archived idea, `/npa` finds a parked project and the idea, `/npp` reads the level line; template paths are filled in | Each skill's `` !`…` `` lines run with bash in test folders |
 | 2026-11-18 | Multi-line `` !`cat …` `` template blocks may not be inlined at load time; Claude Code then turns them into "run these commands first" | Observed when `/npp` ran in the author's setup |
 
 ## 6. Open decisions
