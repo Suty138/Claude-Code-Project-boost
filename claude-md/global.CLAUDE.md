@@ -48,7 +48,26 @@ until the owner assigns one.
   `docs-updater` — all Sonnet, medium effort. Haiku (e.g. `Explore` with `model: haiku`) only for
   mechanical work: searching, reading logs, link checks, checking translations for missing keys.
   Haiku never writes code.
-- **Parallel:** at most 3 agents at once. Each agent that edits files has its own worktree and its
+- **Ad-hoc helpers — Opus decides on its own, no approval needed.** Whenever the raw material is
+  much bigger than the answer Opus needs, it hands the work to a throwaway subagent so only the
+  answer enters its context. Typical: looking up a fact (docs, web, a config value, an API's
+  behaviour), searching the codebase wide, reading logs or CI output, comparing files or
+  versions, summarising a long document, checking a dependency's changelog, gathering options
+  for a decision. Rules:
+  - **Read-only.** Helpers never edit files, commit, push or touch anything outside the session;
+    changing code still goes through the approved plan and `implementer`.
+  - **The brief asks for the answer, not the material:** the question, where to look, and the
+    shape of the reply — the conclusion plus evidence pointers (`file:line`, URL, command),
+    short. "Don't paste file contents or logs."
+  - **Model by task:** Haiku for lookups and mechanical scans; Sonnet when it needs judgment
+    (comparing options, reading unfamiliar code). Use a built-in type (`Explore`, `web-fetch`,
+    `general-purpose`) unless a named agent fits better.
+  - **Don't spawn** when Opus already has the information, or the task is shorter than writing
+    the brief. Independent questions go to parallel helpers in one go.
+  - **A helper's answer is a claim.** Before a decision, plan or merge hangs on it, Opus checks
+    the one or two key facts itself (open the cited line, re-run the command).
+  - Never pass secrets or personal data in a brief.
+- **Parallel:** at most 3 agents at once, ad-hoc helpers included. Each agent that edits files has its own worktree and its
   own files; no two agents edit the same paths. Every brief names the branch, the files, the goal
   and what "done" means.
 - **The loop runs once:** implementer builds → code-reviewer reviews → implementer gets **one**

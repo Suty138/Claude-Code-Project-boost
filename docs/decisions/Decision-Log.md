@@ -5,6 +5,7 @@ Standing decisions and why, newest first. A reversed decision keeps its row, mar
 
 | # | Date | Decision | Why | Alternatives considered |
 |---|---|---|---|---|
+| D6 | 2026-11-20 | L3: Opus may spawn read-only ad-hoc helper subagents on its own (Haiku for lookups, Sonnet for judgment), answer-only briefs, key facts spot-checked, counted in the 3-agent cap | Keep Opus's context small and save tokens; the fixed agent roster was too rigid | Only the named agents; ask the owner per helper |
 | D5 | 2026-11-18 | MIT license (provisional, O3) | Common for small tools others should reuse | Apache-2.0, none |
 | D4 | 2026-11-18 | Commits use the GitHub no-reply address | The repo may go public; the author's real email must not appear in history | Real email |
 | D3 | 2026-11-18 | Machine paths become `{{PROJECTS_ROOT}}`, filled by `install.sh` | Any user, any OS; no personal paths in the repo | Hard-coded example path; env variable |

@@ -37,6 +37,10 @@ At L3 the main session (Opus, high effort) plans and reviews. It doesn't write t
 - **Agents** (Sonnet, medium effort): `implementer`, `code-reviewer`, `regression-tester`,
   `docs-updater`. Haiku only does mechanical work such as searches, log reading and link checks.
   At most 3 agents run at once, each in its own worktree, and no two agents edit the same files.
+- **Ad-hoc helpers:** Opus may also spawn short-lived, read-only subagents on its own whenever
+  the raw material is much bigger than the answer it needs: a fact lookup, a wide code search,
+  logs, a long document. Only the answer, with evidence pointers, comes back, which keeps Opus's
+  context small and saves tokens. It spot-checks key facts before acting on them.
 - **The review loop runs once:** build → review → one fix round → re-check of those findings
   only. Anything still open brings the human back in. Agents never ping-pong with each other.
 - **Every PR gets a risk category** in the plan:
