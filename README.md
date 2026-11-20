@@ -30,17 +30,22 @@ gets exactly the files and rules it needs, and projects only move **up** a level
 
 Every promotion, park and resume adds a row to the project's Decision Log.
 
+## Ad-hoc helper subagents (every level)
+
+At any level, the main session may spawn short-lived, read-only subagents on its own whenever the
+raw material is much bigger than the answer it needs: a fact lookup, a wide code search, logs, a
+long document. Only the answer, with evidence pointers, comes back, which keeps the main context
+small and saves tokens. Haiku does lookups and Sonnet does judgment calls. Key facts are
+spot-checked before anything depends on them. At most **5 subagents** run at once.
+
 ## L3: orchestration and PR risk categories
 
 At L3 the main session (Opus, high effort) plans and reviews. It doesn't write the code itself.
 
 - **Agents** (Sonnet, medium effort): `implementer`, `code-reviewer`, `regression-tester`,
   `docs-updater`. Haiku only does mechanical work such as searches, log reading and link checks.
-  At most 3 agents run at once, each in its own worktree, and no two agents edit the same files.
-- **Ad-hoc helpers:** Opus may also spawn short-lived, read-only subagents on its own whenever
-  the raw material is much bigger than the answer it needs: a fact lookup, a wide code search,
-  logs, a long document. Only the answer, with evidence pointers, comes back, which keeps Opus's
-  context small and saves tokens. It spot-checks key facts before acting on them.
+  They share the limit of 5 with the helpers; each agent that edits runs in its own worktree, and
+  no two agents edit the same files.
 - **The review loop runs once:** build → review → one fix round → re-check of those findings
   only. Anything still open brings the human back in. Agents never ping-pong with each other.
 - **Every PR gets a risk category** in the plan:
