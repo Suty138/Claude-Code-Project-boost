@@ -5,6 +5,7 @@ Standing decisions and why, newest first. A reversed decision keeps its row, mar
 
 | # | Date | Decision | Why | Alternatives considered |
 |---|---|---|---|---|
+| D8 | 2026-11-25 | Cleanup rule at every level: whoever starts a process stops it before reporting; long-running processes only via `run_in_background` / `preview_start`; reports end with a Cleanup line the main session checks; never kill what you didn't start | Testing showed subagents leaving ports occupied and programs open | A SubagentStop hook that enforces it (possible later step); killing by process name (would hit the owner's own servers) |
 | D7 | 2026-11-20 | Ad-hoc helpers apply at every level (L1–L3), not only L3; subagent limit raised from 3 to 5 (helpers and L3 agents together). Extends D6 | Context and token savings matter at every level; 3 was too tight once helpers count | Helpers L3 only; separate limits for helpers and agents |
 | D6 | 2026-11-20 | L3: Opus may spawn read-only ad-hoc helper subagents on its own (Haiku for lookups, Sonnet for judgment), answer-only briefs, key facts spot-checked, counted in the 3-agent cap | Keep Opus's context small and save tokens; the fixed agent roster was too rigid | Only the named agents; ask the owner per helper |
 | D5 | 2026-11-18 | MIT license (provisional, O3) | Common for small tools others should reuse | Apache-2.0, none |

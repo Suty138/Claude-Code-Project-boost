@@ -31,6 +31,14 @@ Verify **only** the findings from your first review: fixed / not fixed, with evi
 hunt for new issues. Anything new you happen to see goes under **New, not sent back** for the
 lead and the owner — it does not start another round.
 
+## Clean up before you report
+
+Stop everything you started (servers, watchers, browsers, test runners) and close the browser tabs
+you opened; check each port is free. Start long-running processes only with `run_in_background` or
+`preview_start`, never detached with `&`, `nohup` or `start`, so they can be stopped. Never kill a
+process you didn't start. End the report with **Cleanup:** "stopped: <what, port>" or "nothing
+started", naming anything still running with its PID and port.
+
 ## Report
 
 Verdict (approve / approve with nits / changes needed) · planned vs actual category · findings

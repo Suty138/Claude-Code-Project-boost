@@ -36,6 +36,14 @@ and report per finding: fixed (how) / not fixed (why). Do not ask for another re
 - Change code in a high-risk area (CLAUDE.md → *High-risk areas*) unless the brief says so; if it
   does, list every such change separately in the report.
 
+## Clean up before you report
+
+Stop everything you started (servers, watchers, browsers, test runners) and close the browser tabs
+you opened; check each port is free. Start long-running processes only with `run_in_background` or
+`preview_start`, never detached with `&`, `nohup` or `start`, so they can be stopped. Never kill a
+process you didn't start. End the report with **Cleanup:** "stopped: <what, port>" or "nothing
+started", naming anything still running with its PID and port.
+
 ## Report (short)
 
 Branch and commits · files changed · tests added and the test result · anything left undone ·

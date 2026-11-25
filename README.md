@@ -38,6 +38,11 @@ long document. Only the answer, with evidence pointers, comes back, which keeps 
 small and saves tokens. Haiku does lookups and Sonnet does judgment calls. Key facts are
 spot-checked before anything depends on them. At most **5 subagents** run at once.
 
+**Cleanup:** whoever starts a dev server, watcher, browser or test runner stops it before
+reporting. Long-running processes are started only in ways the session can stop
+(`run_in_background`, `preview_start`), never detached. Every report ends with a *Cleanup* line,
+and the main session checks it after each subagent. Nobody kills a process they didn't start.
+
 ## L3: orchestration and PR risk categories
 
 At L3 the main session (Opus, high effort) plans and reviews. It doesn't write the code itself.

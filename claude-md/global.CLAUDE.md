@@ -63,6 +63,26 @@ document, checking a dependency's changelog, gathering options for a decision.
 - Never pass secrets or personal data in a brief.
 - **At most 5 subagents at once**, at every level — helpers and L3 agents together.
 
+## Clean up what you start (every level; main session and every subagent)
+
+Whoever starts a process stops it before reporting. Leftover dev servers, watchers, browsers and
+test runners hold ports and memory, and a stale server answers the next test (a false green).
+
+- **Start long-running things only in a way the session can track and stop:** the Bash tool with
+  `run_in_background`, or `preview_start` for a dev server. Never detach with `&`, `nohup`,
+  `start`, `Start-Process` or `disown`.
+- **Note each one as you start it:** what, PID or task/server id, port.
+- **Before the report:** stop each one (`TaskStop`, `preview_stop`, `kill <PID>` /
+  `Stop-Process -Id <PID>`), close the browser tabs you opened, and check its port is free
+  (`netstat -ano | grep :<port>`).
+- **Never kill what you didn't start** (by name, `taskkill /IM node.exe`, or by port): the owner
+  or another session may be using it. Report it instead.
+- **Every report ends with a Cleanup line:** "stopped: <what, port>" or "nothing started"; anything
+  that could not be stopped is named with its PID and port.
+- **The main session checks that line after every subagent.** If it is missing, or a reported
+  process is still running, it stops that process itself and says so. Briefs for built-in agent
+  types (`general-purpose`, `Explore`) that may start anything repeat this rule in one line.
+
 ## Orchestration (L3)
 
 - **Opus (high effort) plans, briefs, and reviews.** It does not write the code. Every plan is
