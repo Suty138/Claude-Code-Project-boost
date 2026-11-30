@@ -1,71 +1,83 @@
-# Claude-Code-Project-boost — PoC plan
+# Claude-Code-Project-boost — Plan
 
-Level 2 (PoC) · Status: active · Last updated: 2026-11-30
+Level 3 (Project) · Status: active · Last updated: 2026-11-30
 
-## 1. The question this PoC answers
+History before level 3 (brainstorm, PoC question and findings) stays in the Decision Log's
+promotion rows; the PoC plan is kept as `docs/reviews/2026-11-30-poc-plan.md`.
 
-Does a clean install from this repo work for someone else: `install.sh` on a fresh account, then
-`/np`, `/npp` and `/npa` (incl. `resume`) end to end, without errors and without any of the
-author's personal data?
+## 1. Goal
 
-Answered when: a fresh install (new OS user or empty `HOME`, no prior `~/.claude`) completes, and
-one run through L1 → `/npa` → `/npa resume` → L2 → `/npp` → L3 succeeds in Claude Code, with no
-step needing a file or path that only exists on the author's machine.
+Claude Code users on Linux, macOS and Windows can install the level-based project workflow from
+the public repo with one command and use `/np`, `/npp` and `/npa` without editing anything but
+their own environment section. The repo never contains the author's personal data.
 
-## 2. Where it came from
+## 2. Decisions & constraints
 
-Started at L2. The workflow was designed and tested in the author's own Claude Code setup, then
-packaged for GitHub: personal paths replaced by `{{PROJECTS_ROOT}}`, project-specific agent steps
-made generic, an installer and README added. No brainstorm phase.
-
-Added since packaging (see the Decision Log): ad-hoc read-only helper subagents at every level,
-limit of 5 subagents at once (D6, D7); the cleanup rule for processes agents start (D8); repo
-renamed from Claude-Skill-New-Project (D9); docs and installer OS-neutral (D11).
-
-## 3. Scope
-
-- **In:** installer (bash: Linux, macOS, Git Bash on Windows), skills, agents, templates, example
-  CLAUDE.md files, optional hook, README.
-- **Out:** a PowerShell installer, a plugin/marketplace package, automatic sync from `~/.claude`.
-- Budget: none · Deadline: none
-
-## 4. Steps
-
-- [x] Package the files with placeholders; personal-data scan; push to the private repo
-- [x] Installer dry run into a throwaway `HOME`: no placeholders left, re-run skips existing files
-- [x] Clean install from a fresh GitHub clone into an empty `HOME`, projects root with a space in
-      its name (Windows, Git Bash) — 2026-11-18
-- [x] Load-time `` !`command` `` lines run correctly against the installed files (bash) — 2026-11-18
-- [x] Final personal-data scan of the whole repo, its history and commit metadata — 2026-11-30
-- [x] Docs and installer OS-neutral: Linux/macOS/Windows install steps, `~` accepted as projects
-      root, OS-specific commands given for all three — 2026-11-30
-- [x] Clean install on Linux — owner, as part of the end-to-end run, 2026-11-30
-- [ ] Clean install on macOS (no Mac available). Watch for: macOS ships bash 3.2.
-- [x] End-to-end run in Claude Code on a fresh, signed-in account: `/np` L1 → `/npa` →
-      `/npa resume` → L2 → `/npp` → L3 (repo creation on a test repo) — owner, on a Linux
-      machine, 2026-11-30
-- [x] Owner: make the repo public in the GitHub settings (D10) — 2026-11-30
-- [ ] Decide: promote to L3 after the end-to-end run
-
-## 5. Findings
-
-| Date | Finding | Evidence |
+| # | Decision / constraint | Reason |
 |---|---|---|
-| 2026-11-30 | Install and end-to-end run on a Linux machine work: the PoC question is answered yes | Owner's test |
-| 2026-11-30 | Installer accepts `~/Projects`, a root with spaces, and a Windows path with backslashes; 25 files each, no placeholder left | Three runs into throwaway `HOME`s (Git Bash) |
-| 2026-11-30 | No personal data in any file, any past version or any commit's author/committer; only `main` is on GitHub | `git grep` and `git log --all -p` scan for names, emails, machine paths, project names, providers, token patterns |
-| 2026-11-25 | Subagents in the author's projects left ports occupied and programs open → cleanup rule (D8) | Owner's testing |
-| 2026-11-18 | Installer works into an empty `HOME`; no `{{PROJECTS_ROOT}}` left; second run skips all existing files | Dry run in a temp folder |
-| 2026-11-18 | Hook tests pass | `node hooks/bash-guard.test.js`: all 91 cases pass |
-| 2026-11-18 | Clean install from a fresh clone: 25 files, exit 0; no `{{PROJECTS_ROOT}}` left; no personal data; no CRLF; all skill/agent frontmatter valid (name = folder/file); every `~/.claude/…` path the files mention exists; every referenced agent and slash command is installed or built in (`Explore`, `/code-review`); hook tests pass from the installed copy | Fresh `gh repo clone` + `install.sh` into an empty `HOME` |
-| 2026-11-18 | Load-time commands work on a clean install: `/np` lists an archived idea, `/npa` finds a parked project and the idea, `/npp` reads the level line; template paths are filled in | Each skill's `` !`…` `` lines run with bash in test folders |
-| 2026-11-18 | Multi-line `` !`cat …` `` template blocks may not be inlined at load time; Claude Code then turns them into "run these commands first" | Observed when `/npp` ran in the author's setup |
+| D1 | The PoC code is the base of L3; nothing thrown away | The PoC answered its question: clean installs on Windows and Linux, end-to-end run on Linux |
+| D2 | The repo stays public (exception to L3's "private repo") | Others should use it; see Decision Log D10 |
+| D3 | No hosting; a release is a tag on `main` | Users clone the repo |
+| D4 | Installer stays bash; Windows uses Git Bash | One installer for all OSes; a PowerShell installer is out of scope |
+
+Budget: none · Hard deadline: none · Out of scope: a PowerShell installer, a plugin/marketplace
+package, automatic sync from the owner's `~/.claude`.
+
+## 3. Target architecture
+
+`install.sh` copies `skills/`, `agents/`, `templates/` and `hooks/` into `~/.claude`, filling in
+`{{PROJECTS_ROOT}}`, and places the two example CLAUDE.md files without overwriting existing ones.
+Everything else runs inside Claude Code.
+
+## 4. Phases
+
+Each phase ends with a gate; the next starts only when the gate is passed.
+
+### Phase 0: Setup
+
+- [x] Repository public on GitHub; local dev and test commands in `CLAUDE.md`
+- [ ] CI (GitHub Actions) on Linux, macOS and Windows: hook tests + install dry run + a check that
+      no `{{PROJECTS_ROOT}}` is left and no personal data pattern is in the tree — size M, **High**
+      (CI config). Also closes the open macOS install test.
+- [ ] Owner: protect `main` on GitHub (PRs only, CI required) — after CI exists
+- [ ] Riskiest assumption: the installer runs on macOS's bash 3.2 — answered by the macOS CI job
+
+Gate: CI green on all three OSes; `main` protected.
+
+### Phase 1: First release
+
+- [ ] Decide O1 and O3
+- [ ] `docs/guides/`: a short user guide for the commands, if the README gets too long — size S
+- [ ] Tag `v1.0` with `/release` after the owner's go
+
+Gate: `v1.0` tagged; README install steps work as written on all three OSes.
+
+## 5. Scope priorities (MoSCoW)
+
+- **Must:** installer works on Linux, macOS, Windows; no personal data; README accurate
+- **Should:** CI on all three OSes; tagged releases
+- **Could:** a user guide in `docs/guides/`; an uninstall option
+- **Won't (now):** PowerShell installer, plugin/marketplace package, auto-sync from `~/.claude`
 
 ## 6. Open decisions
 
-| # | Question | Options |
-|---|---|---|
-| O1 | Keep the templates inlined in `/np` and `/npp`, or let Claude read them? | Inline (fewer steps if it works) / read (simpler, one extra call) |
-| O3 | License | MIT (current) / other |
+| # | Question | Options | Owner | Due |
+|---|---|---|---|---|
+| O1 | Keep the templates inlined in `/np` and `/npp`, or let Claude read them? (Inlined multi-line `` !`cat …` `` blocks turn into "run these commands first") | Inline / read | Owner | before v1.0 |
+| O3 | License | MIT (current) / other | Owner | before v1.0 |
 
-Closed: O2 public or private → public (D10).
+## 7. Risks
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Personal data reaches the public repo | Medium | High, cannot be undone | High-risk area; diff scan before every commit; CI pattern check |
+| Installer breaks on macOS bash 3.2 | Medium | Medium | macOS CI job |
+| The owner's `~/.claude` and the repo drift apart | High | Low | Copy changes across in the same session; compare before a release |
+| A user's existing setup is overwritten | Low | High | Installer never overwrites without `--force`, never a CLAUDE.md |
+
+## 8. Definition of done (every item)
+
+- Merged by PR with the hook tests and install dry run green; CI green once it exists.
+- No personal data in the diff or commit metadata.
+- Commands documented for all three OSes where they differ.
+- Docs and this plan updated in the same PR.
