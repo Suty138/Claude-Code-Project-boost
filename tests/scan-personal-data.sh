@@ -35,8 +35,9 @@ report() { # report <label> <file with entries>
 }
 
 # Allowed addresses are removed from a line before the email test.
+# Keep in step with the commit-email allowlist in step 4.
 strip_allowed() {
-  sed -E 's/[A-Za-z0-9._%+-]+@users\.noreply\.github\.com//g; s/noreply@anthropic\.com//g'
+  sed -E 's/[A-Za-z0-9._%+-]+@users\.noreply\.github\.com//g; s/noreply@anthropic\.com//g; s/noreply@github\.com//g'
 }
 
 # Commit messages: msgs = all message lines, hashes = the commit hash for each line of msgs.
