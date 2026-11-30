@@ -41,9 +41,9 @@ renamed from Claude-Skill-New-Project (D9); docs and installer OS-neutral (D11).
       root, OS-specific commands given for all three — 2026-11-30
 - [ ] Clean install on Linux and on macOS (not testable on the author's machine: no WSL, no Mac).
       Watch for: macOS ships bash 3.2.
-- [ ] End-to-end run in Claude Code on a fresh, signed-in account: `/np` L1 → `/npa` →
-      `/npa resume` → L2 → `/npp` → L3 (repo creation on a test repo). Needs a human: a separate
-      OS user or machine with its own Claude Code login.
+- [x] End-to-end run in Claude Code on a fresh, signed-in account: `/np` L1 → `/npa` →
+      `/npa resume` → L2 → `/npp` → L3 (repo creation on a test repo) — owner, on another
+      machine, 2026-11-30
 - [ ] Owner: make the repo public in the GitHub settings (D10)
 - [ ] Decide: promote to L3 after the end-to-end run
 
@@ -51,6 +51,7 @@ renamed from Claude-Skill-New-Project (D9); docs and installer OS-neutral (D11).
 
 | Date | Finding | Evidence |
 |---|---|---|
+| 2026-11-30 | End-to-end run on another machine works: the PoC question is answered yes | Owner's test |
 | 2026-11-30 | Installer accepts `~/Projects`, a root with spaces, and a Windows path with backslashes; 25 files each, no placeholder left | Three runs into throwaway `HOME`s (Git Bash) |
 | 2026-11-30 | No personal data in any file, any past version or any commit's author/committer; only `main` is on GitHub | `git grep` and `git log --all -p` scan for names, emails, machine paths, project names, providers, token patterns |
 | 2026-11-25 | Subagents in the author's projects left ports occupied and programs open → cleanup rule (D8) | Owner's testing |
