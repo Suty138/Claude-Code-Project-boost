@@ -5,6 +5,7 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 BASE="$(mktemp -d)"
 trap 'rm -rf "$BASE"' EXIT
 
+echo "bash version: $BASH_VERSION"
 failed=0
 n=0
 pass() { echo "PASS: $1"; }
@@ -18,7 +19,7 @@ fresh() {
   mkdir -p "$HOME_T"
 }
 run_install() { # output goes to $BASE/out
-  HOME="$HOME_T" bash "$REPO/install.sh" "$@" > "$BASE/out" 2>&1
+  HOME="$HOME_T" "${BASH:-bash}" "$REPO/install.sh" "$@" > "$BASE/out" 2>&1
 }
 repo_files() {
   (cd "$REPO" && find skills agents templates hooks -type f | sort)
