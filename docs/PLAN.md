@@ -44,7 +44,7 @@ renamed from Claude-Skill-New-Project (D9); docs and installer OS-neutral (D11).
 - [x] End-to-end run in Claude Code on a fresh, signed-in account: `/np` L1 → `/npa` →
       `/npa resume` → L2 → `/npp` → L3 (repo creation on a test repo) — owner, on a Linux
       machine, 2026-11-30
-- [ ] Owner: make the repo public in the GitHub settings (D10)
+- [x] Owner: make the repo public in the GitHub settings (D10) — 2026-11-30
 - [ ] Decide: promote to L3 after the end-to-end run
 
 ## 5. Findings
