@@ -80,9 +80,11 @@ cut -d: -f1,2 < "$tmp/tokens.raw" | sort -u > "$tmp/tokens"
 report "token-like string (path:line)" "$tmp/tokens"
 
 # 4. Author and committer emails of the whole history.
+# noreply@github.com is GitHub's own committer for web merges and the PR merge
+# commit that CI checks out on pull_request events.
 git log --all --format='%ae%n%ce' > "$tmp/commit-emails.raw"
 okrc $? "git log emails"
-sort -u < "$tmp/commit-emails.raw" | grep -vE '^$|@users\.noreply\.github\.com$|^noreply@anthropic\.com$' > "$tmp/commit-emails"
+sort -u < "$tmp/commit-emails.raw" | grep -vE '^$|@users\.noreply\.github\.com$|^noreply@anthropic\.com$|^noreply@github\.com$' > "$tmp/commit-emails"
 okrc $? "commit email filter"
 if [ -s "$tmp/commit-emails" ]; then
   echo "FOUND non-noreply commit email(s) in history: $(wc -l < "$tmp/commit-emails" | tr -d ' ') distinct"
