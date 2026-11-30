@@ -6,6 +6,7 @@ One dated row per change, newest first. Releases get a heading with their tag.
 
 | Date | Change | PR |
 |---|---|---|
+| 2026-11-30 | CI workflow (Linux, macOS, Windows): hook tests, install test, personal-data scan; optional git-ignored `.personal-patterns` for local scans | — |
 | 2026-11-30 | Promoted to L3: L3 docs added, CLAUDE.md and plan rewritten for L3 | — |
 | 2026-11-30 | Repo made public | — |
 | 2026-11-30 | Docs and installer OS-neutral (Linux, macOS, Windows); `~` accepted as projects root | — |
