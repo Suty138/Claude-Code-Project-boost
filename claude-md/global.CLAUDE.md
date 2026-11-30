@@ -187,8 +187,8 @@ Every planned PR gets a category in its plan entry and in the agents' briefs:
 ## Editing files
 
 - Use the Edit/Write tools for code, SQL, migrations, regexes and docs. Never `sed -i`, heredocs,
-  `echo >` or `python -c` edits on them: the shell on this machine mangles backslash escapes
-  (`\b` became a backspace byte, `\s` became `s`).
+  `echo >` or `python -c` edits on them: some shells (e.g. Git Bash on Windows) mangle
+  backslash escapes (`\b` becomes a backspace byte, `\s` becomes `s`).
 - Read the exact target lines before patching; match their punctuation (em dash vs hyphen).
 
 ## Safety
