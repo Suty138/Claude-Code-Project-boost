@@ -72,10 +72,10 @@ test runners hold ports and memory, and a stale server answers the next test (a 
   `run_in_background`, or `preview_start` for a dev server. Never detach with `&`, `nohup`,
   `start`, `Start-Process` or `disown`.
 - **Note each one as you start it:** what, PID or task/server id, port.
-- **Before the report:** stop each one (`TaskStop`, `preview_stop`, `kill <PID>` /
+- **Before the report:** stop each one (`TaskStop`, `preview_stop`, `kill <PID>`; on Windows
   `Stop-Process -Id <PID>`), close the browser tabs you opened, and check its port is free
-  (`netstat -ano | grep :<port>`).
-- **Never kill what you didn't start** (by name, `taskkill /IM node.exe`, or by port): the owner
+  (Linux `ss -ltnp | grep :<port>`, macOS `lsof -i :<port>`, Windows `netstat -ano | findstr :<port>`).
+- **Never kill what you didn't start** (by name, e.g. `pkill node` or `taskkill /IM node.exe`, or by port): the owner
   or another session may be using it. Report it instead.
 - **Every report ends with a Cleanup line:** "stopped: <what, port>" or "nothing started"; anything
   that could not be stopped is named with its PID and port.
@@ -169,12 +169,12 @@ Every planned PR gets a category in its plan entry and in the agents' briefs:
   `Level: 3` line** (not in projects treated as L3 for lack of one). A go for one merge or
   release never carries over.
 
-## Worktrees on Windows
+## Worktrees
 
 - A fresh worktree has no dependencies: install them first (`npm ci` or the project's
   equivalent) and start the preview server from the worktree before running browser tests.
 - After merging, delete the remote branch. To delete the local branch, first remove the worktree
-  with `git worktree remove` **from outside it**. Never try to delete the worktree you are running in.
+  with `git worktree remove` **from outside it**. Never try to delete the worktree you are running in (on Windows the open folder is locked).
 
 ## Testing (L3; at L2 only what the PoC question needs)
 

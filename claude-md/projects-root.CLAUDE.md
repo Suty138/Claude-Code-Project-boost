@@ -32,7 +32,7 @@ say which file plays which role in `docs/README.md` rather than renaming.
 ## Environment (this machine)
 
 <!-- Fill in once, so Claude stops rediscovering it. Delete lines that don't apply. -->
-- OS and shells: {{e.g. Windows 11, Git Bash + PowerShell / macOS, zsh}}
+- OS and shells: {{e.g. Ubuntu 24.04, bash / macOS, zsh / Windows 11, Git Bash + PowerShell}}
 - Installed: {{runtimes and CLIs, with paths if they are not on the PATH}}
 - Not installed: {{things Claude should not try to use, e.g. Docker}}
 - If the folder is synced (NAS, cloud drive): a file may be briefly locked right after a large

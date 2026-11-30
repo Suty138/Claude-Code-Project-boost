@@ -82,13 +82,27 @@ CLAUDE.md, docs/         this repo's own project docs (it is itself an L2 PoC); 
 
 ## Install
 
-Requirements: Claude Code. On Windows, run the installer in Git Bash. L3 also needs `git` and the
-[GitHub CLI](https://cli.github.com/) (`gh auth login`).
+Requirements: Claude Code and bash. Linux and macOS have bash built in; on Windows, use
+[Git Bash](https://git-scm.com/downloads) (it comes with Git for Windows). L3 also needs `git` and
+the [GitHub CLI](https://cli.github.com/) (`gh auth login`). The optional hook needs Node.js.
+
+The argument is your **projects root**: the folder your L2/L3 projects will live in. It is
+created if it doesn't exist.
+
+**Linux / macOS** (Terminal):
 
 ```bash
 git clone https://github.com/Suty138/Claude-Code-Project-boost.git
 cd Claude-Code-Project-boost
-./install.sh "$HOME/Projects"      # your projects root; e.g. "D:/Code/Sandbox" on Windows
+./install.sh "$HOME/Projects"
+```
+
+**Windows** (Git Bash, not PowerShell or cmd):
+
+```bash
+git clone https://github.com/Suty138/Claude-Code-Project-boost.git
+cd Claude-Code-Project-boost
+./install.sh "D:/Code/Projects"    # forward or back slashes both work; quote paths with spaces
 ```
 
 - The installer replaces `{{PROJECTS_ROOT}}` with your path, then copies skills, agents,

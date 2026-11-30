@@ -3,10 +3,10 @@
 #
 #   ./install.sh "<projects root>" [--force]
 #
-# <projects root> is the folder your L2/L3 projects live in, e.g. "$HOME/Projects" or
-# "D:/Code/Sandbox". It replaces {{PROJECTS_ROOT}} in every installed file.
+# <projects root> is the folder your L2/L3 projects live in, e.g. "$HOME/Projects" (Linux,
+# macOS) or "D:/Code/Projects" (Windows). It replaces {{PROJECTS_ROOT}} in every installed file.
 # Existing files are never overwritten unless you pass --force (CLAUDE.md files never are).
-# Works in bash on macOS/Linux and in Git Bash on Windows.
+# Works in bash on Linux and macOS, and in Git Bash on Windows.
 
 set -euo pipefail
 
@@ -16,7 +16,8 @@ if [[ -z "$ROOT" ]]; then
   echo "usage: ./install.sh \"<projects root>\" [--force]" >&2
   exit 1
 fi
-ROOT="${ROOT//\\//}"          # backslashes -> forward slashes (works in Git Bash too)
+[[ "$ROOT" == "~" || "$ROOT" == "~/"* ]] && ROOT="$HOME${ROOT#\~}"   # a quoted ~ is not expanded
+ROOT="${ROOT//\\//}"          # Windows backslashes -> forward slashes
 ROOT="${ROOT%/}"
 SRC="$(cd "$(dirname "$0")" && pwd)"
 DEST="$HOME/.claude"
