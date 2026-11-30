@@ -31,7 +31,7 @@ jobs:
       - name: Hook tests
         run: node hooks/bash-guard.test.js
 
-      - name: Install test (macOS: system bash 3.2)
+      - name: "Install test (macOS: system bash 3.2)"
         if: runner.os == 'macOS'
         run: /bin/bash tests/install.test.sh
 
@@ -39,7 +39,7 @@ jobs:
         if: runner.os != 'macOS'
         run: bash tests/install.test.sh
 
-      - name: Personal-data scan (macOS: system bash 3.2)
+      - name: "Personal-data scan (macOS: system bash 3.2)"
         if: runner.os == 'macOS'
         run: /bin/bash tests/scan-personal-data.sh
 
