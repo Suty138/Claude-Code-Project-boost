@@ -27,12 +27,19 @@ published, which makes leaking personal data the highest risk.
 
 ```bash
 node hooks/bash-guard.test.js                       # hook tests; must be green before pushing
-HOME="$(mktemp -d)" ./install.sh "$(mktemp -d)/P"   # install dry run into a throwaway home
+bash tests/install.test.sh                          # install tests against throwaway homes
+bash tests/scan-personal-data.sh                    # personal-data scan: tracked files, commit metadata and messages
+HOME="$(mktemp -d)" ./install.sh "$(mktemp -d)/P"   # manual install dry run into a throwaway home
 ./install.sh "<projects root>"                      # real install into ~/.claude (never overwrites; --force to)
 ```
 
 A dry run must point at a throwaway projects root too: `install.sh` creates the root and writes a
 `CLAUDE.md` into it.
+
+`.personal-patterns` (git-ignored, optional): the owner's own regexes, one extended regex per line,
+`#` comments allowed. The scan also checks them against files, commit metadata and messages, and
+never prints the pattern text. CI runs only the generic patterns (emails, home paths, tokens),
+because the file is not in the repo.
 
 ## Layout
 
@@ -71,8 +78,10 @@ docs/          this project's own docs (not installed)
 
 ## Testing & verification
 
-- Automated: the hook tests and the install dry run. No CI yet (Phase 0 in `docs/PLAN.md`);
-  without CI no PR meets the auto-merge gates, so every merge waits for the owner until it exists.
+- Automated: the hook tests, the install tests and the personal-data scan. The CI workflow
+  (`.github/workflows/ci.yml`) runs all three on Linux, macOS and Windows; on macOS the two bash
+  scripts run with `/bin/bash` (3.2). CI has not yet run on GitHub (Phase 0 in `docs/PLAN.md`),
+  so macOS is not yet tested; until CI is green, every merge waits for the owner.
 - By hand: a skill change is tried in a real Claude Code session; an installer change on at least
   one other OS (Linux and Windows have been tested, macOS not yet).
 
