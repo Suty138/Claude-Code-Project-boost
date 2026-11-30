@@ -86,8 +86,8 @@ Requirements: Claude Code. On Windows, run the installer in Git Bash. L3 also ne
 [GitHub CLI](https://cli.github.com/) (`gh auth login`).
 
 ```bash
-git clone https://github.com/Suty138/Claude-Skill-New-Project.git
-cd Claude-Skill-New-Project
+git clone https://github.com/Suty138/Claude-Code-Project-boost.git
+cd Claude-Code-Project-boost
 ./install.sh "$HOME/Projects"      # your projects root; e.g. "D:/Code/Sandbox" on Windows
 ```
 

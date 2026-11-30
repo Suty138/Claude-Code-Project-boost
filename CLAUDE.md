@@ -1,4 +1,4 @@
-# CLAUDE.md — Claude-Skill-New-Project
+# CLAUDE.md — Claude-Code-Project-boost
 
 Level: 2 (PoC) · since 2026-11-18 · Status: active
 

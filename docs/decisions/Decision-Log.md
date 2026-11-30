@@ -1,4 +1,4 @@
-# Decision log — Claude-Skill-New-Project
+# Decision log — Claude-Code-Project-boost
 
 Standing decisions and why, newest first. A reversed decision keeps its row, marked
 **Reversed YYYY-MM-DD → D#**. Promotions and parking are recorded here too.

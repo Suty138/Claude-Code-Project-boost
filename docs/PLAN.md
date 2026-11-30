@@ -1,4 +1,4 @@
-# Claude-Skill-New-Project — PoC plan
+# Claude-Code-Project-boost — PoC plan
 
 Level 2 (PoC) · Status: active · Last updated: 2026-11-18
 
