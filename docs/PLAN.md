@@ -1,6 +1,6 @@
 # Claude-Code-Project-boost — Plan
 
-Level 3 (Project) · Status: active · Last updated: 2026-12-02
+Level 3 (Project) · Status: active · Last updated: 2026-12-03
 
 History before level 3 (brainstorm, PoC question and findings) stays in the Decision Log's
 promotion rows; the PoC plan is kept as `docs/reviews/2026-11-30-poc-plan.md`.
@@ -21,7 +21,7 @@ their own environment section. The repo never contains the author's personal dat
 | D4 | Installer stays bash; Windows uses Git Bash | One installer for all OSes; a PowerShell installer is out of scope |
 
 Budget: none · Hard deadline: none · Out of scope: a PowerShell installer, a plugin/marketplace
-package (under review: Phase 2, O4), automatic sync from the owner's `~/.claude`.
+package (planned and parked: Phase 2, D14), automatic sync from the owner's `~/.claude`.
 
 ## 3. Target architecture
 
@@ -52,11 +52,14 @@ Gate: CI green on all three OSes; `main` protected.
 
 Gate: `v1.0` tagged; README install steps work as written on all three OSes.
 
-### Phase 2: Plugin package (proposed 2026-12-02, waits for the owner's approval)
+### Phase 2: Plugin package (parked 2026-12-03, Decision Log D14)
 
-Ship the repo as a Claude Code plugin **next to** `install.sh`. Approving this phase reverses
-the "plugin/marketplace package: out of scope" line in §2 and §5; that reversal and O4–O8 go in
-the Decision Log once the owner decides.
+**Parked by the owner; not scheduled.** The research and design below are kept for when it is
+picked up. Before resuming: re-check the facts in 2a against the docs (they were read on
+2026-12-02 with Claude Code 2.1.266), run spike S1, and get the owner's answers to O5–O8.
+
+Ship the repo as a Claude Code plugin **next to** `install.sh`. Resuming this phase reverses
+the "plugin/marketplace package: out of scope" line in §2 and §5.
 
 **Risk category: High** for both PRs: the plugin turns the shell guard on by default, its setup
 skill writes the safety rules of `global.CLAUDE.md` into the user's `~/.claude`, the manifests
@@ -167,7 +170,7 @@ and `/np` run end to end on at least two OSes from the README as written.
 - **Must:** installer works on Linux, macOS, Windows; no personal data; README accurate
 - **Should:** CI on all three OSes; tagged releases
 - **Could:** a user guide in `docs/guides/`; an uninstall option
-- **Won't (now):** PowerShell installer, plugin/marketplace package (under review: Phase 2, O4),
+- **Won't (now):** PowerShell installer, plugin/marketplace package (planned and parked: Phase 2, D14),
   auto-sync from `~/.claude`
 
 ## 6. Open decisions
@@ -176,11 +179,10 @@ and `/np` run end to end on at least two OSes from the README as written.
 |---|---|---|---|---|
 | O1 | Keep the templates inlined in `/np` and `/npp`, or let Claude read them? (Inlined multi-line `` !`cat …` `` blocks turn into "run these commands first") | Inline / read | Owner | before v1.0 |
 | O3 | License | MIT (current) / other | Owner | before v1.0 |
-| O4 | Approve Phase 2 (plugin next to `install.sh`), reversing "plugin out of scope"? | Approve / defer until after v1.0 / plugin only (drop `install.sh`) | Owner | before PR-A |
-| O5 | Shell guard under the plugin | On by default (proposed; whether a user can turn off only the hook is not yet checked) / ship it as a separate opt-in plugin in the same marketplace | Owner | before PR-A |
-| O6 | `author` / marketplace `owner` name in the public manifests | The GitHub handle already in the repo URL, no email (proposed) / a project name | Owner | before PR-A |
-| O7 | Plugin and marketplace name | `project-boost` (proposed) / other | Owner | before PR-A |
-| O8 | Phase 2 before or after `v1.0`? | After v1.0, released as v1.1 (proposed: v1.0 stays the tested `install.sh` release) / before | Owner | before PR-A |
+| O5 | Shell guard under the plugin (Phase 2, parked) | On by default (proposed; whether a user can turn off only the hook is not yet checked) / ship it as a separate opt-in plugin in the same marketplace | Owner | if Phase 2 resumes |
+| O6 | `author` / marketplace `owner` name in the public manifests (Phase 2, parked) | The GitHub handle already in the repo URL, no email (proposed) / a project name | Owner | if Phase 2 resumes |
+| O7 | Plugin and marketplace name (Phase 2, parked) | `project-boost` (proposed) / other | Owner | if Phase 2 resumes |
+| O8 | Phase 2 before or after `v1.0`? (parked) | After v1.0, released as v1.1 (proposed: v1.0 stays the tested `install.sh` release) / before | Owner | if Phase 2 resumes |
 
 ## 7. Risks
 
