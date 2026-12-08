@@ -1,37 +1,86 @@
-# CLAUDE.md — Claude-Skill-New-Project
+# CLAUDE.md — Claude-Code-Project-boost
 
-Level: 2 (PoC) · since 2026-11-18 · Status: active
+Level: 3 (Project) · since 2026-11-30 · Status: active
 
-Loaded at the start of every session. General rules: `~/.claude/CLAUDE.md` (see *Project levels*:
-level 2 rules apply) and the projects-root `CLAUDE.md`. This file wins where they disagree.
-Promote with `/npp`; park with `/npa`. Levels never go down.
+Loaded at the start of every session. General rules come from `~/.claude/CLAUDE.md` (see
+*Project levels* and *Orchestration*: level 3 rules apply) and the projects-root `CLAUDE.md`;
+this file adds only what is specific to this project and wins where they disagree. Keep it under
+~150 lines. Park with `/npa`. Levels never go down. Low/Medium PRs merge automatically once
+all gates are green; High PRs (see *High-risk areas* below) always wait for the owner.
 
-Plan and the question this PoC must answer: `docs/PLAN.md`. Decisions: `docs/decisions/Decision-Log.md`.
+Scope, decisions and timeline: `docs/PLAN.md`. Which doc covers what: `docs/README.md`.
 
 ## What this is
 
 Tool — a level-based project workflow for Claude Code (`/np`, `/npp`, `/npa`, L2/L3 templates,
 L3 agents, PR risk categories), packaged with an installer so other Claude Code users can use it.
+For Claude Code users on Linux, macOS and Windows. **The repo is public**: anything committed is
+published, which makes leaking personal data the highest risk.
 
-## How to run it
+## Stack
+
+- bash installer (`install.sh`; Linux, macOS, Git Bash on Windows), Markdown skills, agents,
+  templates and example CLAUDE.md files, a Node.js PreToolUse hook. No build, no hosting:
+  users clone the public GitHub repo. A release is a tagged version.
+
+## Commands
 
 ```bash
-node hooks/bash-guard.test.js              # hook tests
-./install.sh "<projects root>"             # install into ~/.claude (never overwrites; --force to)
-HOME="$(mktemp -d)" ./install.sh "$(mktemp -d)/P"   # dry run into a throwaway home
+node hooks/bash-guard.test.js                       # hook tests; must be green before pushing
+HOME="$(mktemp -d)" ./install.sh "$(mktemp -d)/P"   # install dry run into a throwaway home
+./install.sh "<projects root>"                      # real install into ~/.claude (never overwrites; --force to)
 ```
 
-## Rules for this PoC
+A dry run must point at a throwaway projects root too: `install.sh` creates the root and writes a
+`CLAUDE.md` into it.
 
-- **This repo is meant to go public: nothing personal in any committed file.** No real names,
-  emails, machine paths, project or client names, hosting providers, tokens. Machine paths are
-  written as `{{PROJECTS_ROOT}}`. Scan the staged diff before every commit.
+## Layout
+
+```
+skills/        /np /npp /npa, merge-pr, prove-bug, release
+agents/        implementer, code-reviewer, regression-tester, docs-updater
+templates/     L2/ and L3/ files the skills create
+claude-md/     global.CLAUDE.md -> ~/.claude/CLAUDE.md; projects-root.CLAUDE.md -> <projects root>/CLAUDE.md
+hooks/         bash-guard.js + its tests
+install.sh     fills {{PROJECTS_ROOT}}, copies into ~/.claude
+docs/          this project's own docs (not installed)
+```
+
+## Domain rules Claude can't guess
+
+- **Nothing personal in any committed file:** no real names, emails, machine paths, project or
+  client names, hosting providers, tokens. Machine paths are written as `{{PROJECTS_ROOT}}`.
+  Scan the staged diff before every commit.
 - Commits use the GitHub no-reply identity set in this repo's local config; check with
   `git var GIT_AUTHOR_IDENT` before committing.
 - The repo holds the **published** versions. The owner's working copies live in `~/.claude`;
   copy changes across by hand, with paths replaced by the placeholder. Never run
   `install.sh --force` against the owner's own `~/.claude` without asking.
-- Git exists here (unusual for L2), but no PRs or code review at this level: commit to `main`.
-- Speed over polish: no test suite beyond the hook tests and the install dry run.
+- Commands in the docs work on Linux, macOS and Windows: where they differ, give all three.
+  The installer stays bash (Git Bash on Windows); it must also run on macOS's bash 3.2.
 - Every decision taken goes in the Decision Log the same day; the plan's checkboxes stay current.
 - English only.
+
+## High-risk areas (deep review + owner sign-off)
+
+- Personal data in public content: a change that adds names, emails, paths, examples taken from
+  real projects, or touches the git identity or signing config. A leak cannot be undone once
+  published. (The diff scan for personal data runs on every PR, whatever its category.)
+- Safety rules in `claude-md/global.CLAUDE.md`: *Safety*, *Git and pull requests*, *PR risk
+  category* (incl. the auto-merge gates), *Clean up what you start*.
+
+## Testing & verification
+
+- Automated: the hook tests and the install dry run. No CI yet (Phase 0 in `docs/PLAN.md`);
+  without CI no PR meets the auto-merge gates, so every merge waits for the owner until it exists.
+- By hand: a skill change is tried in a real Claude Code session; an installer change on at least
+  one other OS (Linux and Windows have been tested, macOS not yet).
+
+## Deployment
+
+- None. A release is a tag on `main` (`vX.Y`), made with `/release` after the owner's go.
+
+## Notes for Claude
+
+- When this file, `docs/PLAN.md` and the code disagree, say so and ask which is right.
+- If Claude gets something wrong twice, add a line here. Prune stale lines.

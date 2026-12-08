@@ -25,5 +25,13 @@ sections) and `docs/guides/Testing.md` if it exists. They override anything belo
 5. If the diff added a feature or fix without a test that exercises it, say so.
 6. Anything you could not run (needs a human, a device, credentials): say so; it is not green.
 
+## Clean up before you report
+
+Stop everything you started (servers, watchers, browsers, test runners) and close the browser tabs
+you opened; check each port is free. Start long-running processes only with `run_in_background` or
+`preview_start`, never detached with `&`, `nohup` or `start`, so they can be stopped. Never kill a
+process you didn't start. End the report with **Cleanup:** "stopped: <what, port>" or "nothing
+started", naming anything still running with its PID and port.
+
 End with a table: suite | passed | failed | notes, then the verdict per failure. Keep it short;
 quote counts from this run only.

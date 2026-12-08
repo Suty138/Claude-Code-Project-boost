@@ -30,13 +30,27 @@ gets exactly the files and rules it needs, and projects only move **up** a level
 
 Every promotion, park and resume adds a row to the project's Decision Log.
 
+## Ad-hoc helper subagents (every level)
+
+At any level, the main session may spawn short-lived, read-only subagents on its own whenever the
+raw material is much bigger than the answer it needs: a fact lookup, a wide code search, logs, a
+long document. Only the answer, with evidence pointers, comes back, which keeps the main context
+small and saves tokens. Haiku does lookups and Sonnet does judgment calls. Key facts are
+spot-checked before anything depends on them. At most **5 subagents** run at once.
+
+**Cleanup:** whoever starts a dev server, watcher, browser or test runner stops it before
+reporting. Long-running processes are started only in ways the session can stop
+(`run_in_background`, `preview_start`), never detached. Every report ends with a *Cleanup* line,
+and the main session checks it after each subagent. Nobody kills a process they didn't start.
+
 ## L3: orchestration and PR risk categories
 
 At L3 the main session (Opus, high effort) plans and reviews. It doesn't write the code itself.
 
 - **Agents** (Sonnet, medium effort): `implementer`, `code-reviewer`, `regression-tester`,
   `docs-updater`. Haiku only does mechanical work such as searches, log reading and link checks.
-  At most 3 agents run at once, each in its own worktree, and no two agents edit the same files.
+  They share the limit of 5 with the helpers; each agent that edits runs in its own worktree, and
+  no two agents edit the same files.
 - **The review loop runs once:** build → review → one fix round → re-check of those findings
   only. Anything still open brings the human back in. Agents never ping-pong with each other.
 - **Every PR gets a risk category** in the plan:
@@ -63,18 +77,32 @@ claude-md/
   projects-root.CLAUDE.md  goes to <projects root>/CLAUDE.md: layout per level, your environment
 hooks/bash-guard.js      optional PreToolUse hook that blocks in-place sed/heredoc edits and similar
 install.sh
-CLAUDE.md, docs/         this repo's own project docs (it is itself an L2 PoC); not installed
+CLAUDE.md, docs/         this repo's own project docs (it is itself an L3 project); not installed
 ```
 
 ## Install
 
-Requirements: Claude Code. On Windows, run the installer in Git Bash. L3 also needs `git` and the
-[GitHub CLI](https://cli.github.com/) (`gh auth login`).
+Requirements: Claude Code and bash. Linux and macOS have bash built in; on Windows, use
+[Git Bash](https://git-scm.com/downloads) (it comes with Git for Windows). L3 also needs `git` and
+the [GitHub CLI](https://cli.github.com/) (`gh auth login`). The optional hook needs Node.js.
+
+The argument is your **projects root**: the folder your L2/L3 projects will live in. It is
+created if it doesn't exist.
+
+**Linux / macOS** (Terminal):
 
 ```bash
-git clone https://github.com/Suty138/Claude-Skill-New-Project.git
-cd Claude-Skill-New-Project
-./install.sh "$HOME/Projects"      # your projects root; e.g. "D:/Code/Sandbox" on Windows
+git clone https://github.com/Suty138/Claude-Code-Project-boost.git
+cd Claude-Code-Project-boost
+./install.sh "$HOME/Projects"
+```
+
+**Windows** (Git Bash, not PowerShell or cmd):
+
+```bash
+git clone https://github.com/Suty138/Claude-Code-Project-boost.git
+cd Claude-Code-Project-boost
+./install.sh "D:/Code/Projects"    # forward or back slashes both work; quote paths with spaces
 ```
 
 - The installer replaces `{{PROJECTS_ROOT}}` with your path, then copies skills, agents,

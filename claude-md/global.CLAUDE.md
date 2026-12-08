@@ -40,15 +40,58 @@ until the owner assigns one.
 - L1: every reply that creates or changes a mockup ends with one line warning that the work is
   lost when the session is deleted, and that `/npp` promotes and `/npa` archives it.
 
+## Ad-hoc helper subagents (every level, L1–L3)
+
+The main session decides on its own, no approval needed: whenever the raw material is much bigger
+than the answer it needs, it hands the work to a throwaway subagent so only the answer enters its
+context. Typical: looking up a fact (docs, web, a config value, an API's behaviour), searching the
+codebase wide, reading logs or CI output, comparing files or versions, summarising a long
+document, checking a dependency's changelog, gathering options for a decision.
+
+- **Read-only.** Helpers never edit files, commit, push or touch anything outside the session.
+  Changes are made by the main session (L1/L2) or through the approved plan and `implementer` (L3).
+- **The brief asks for the answer, not the material:** the question, where to look, and the shape
+  of the reply — the conclusion plus evidence pointers (`file:line`, URL, command), short.
+  "Don't paste file contents or logs."
+- **Model by task:** Haiku for lookups and mechanical scans; Sonnet when it needs judgment
+  (comparing options, reading unfamiliar code). Use a built-in type (`Explore`, `web-fetch`,
+  `general-purpose`) unless a named agent fits better.
+- **Don't spawn** when the session already has the information, or the task is shorter than
+  writing the brief. Independent questions go to parallel helpers in one go.
+- **A helper's answer is a claim.** Before a decision, plan or merge hangs on it, the main session
+  checks the one or two key facts itself (open the cited line, re-run the command).
+- Never pass secrets or personal data in a brief.
+- **At most 5 subagents at once**, at every level — helpers and L3 agents together.
+
+## Clean up what you start (every level; main session and every subagent)
+
+Whoever starts a process stops it before reporting. Leftover dev servers, watchers, browsers and
+test runners hold ports and memory, and a stale server answers the next test (a false green).
+
+- **Start long-running things only in a way the session can track and stop:** the Bash tool with
+  `run_in_background`, or `preview_start` for a dev server. Never detach with `&`, `nohup`,
+  `start`, `Start-Process` or `disown`.
+- **Note each one as you start it:** what, PID or task/server id, port.
+- **Before the report:** stop each one (`TaskStop`, `preview_stop`, `kill <PID>`; on Windows
+  `Stop-Process -Id <PID>`), close the browser tabs you opened, and check its port is free
+  (Linux `ss -ltnp | grep :<port>`, macOS `lsof -i :<port>`, Windows `netstat -ano | findstr :<port>`).
+- **Never kill what you didn't start** (by name, e.g. `pkill node` or `taskkill /IM node.exe`, or by port): the owner
+  or another session may be using it. Report it instead.
+- **Every report ends with a Cleanup line:** "stopped: <what, port>" or "nothing started"; anything
+  that could not be stopped is named with its PID and port.
+- **The main session checks that line after every subagent.** If it is missing, or a reported
+  process is still running, it stops that process itself and says so. Briefs for built-in agent
+  types (`general-purpose`, `Explore`) that may start anything repeat this rule in one line.
+
 ## Orchestration (L3)
 
 - **Opus (high effort) plans, briefs, and reviews.** It does not write the code. Every plan is
-  approved by the owner before an agent starts.
+  approved by the owner before an agent starts. It uses ad-hoc helpers (above) freely.
 - **Agents:** `implementer` (code + its tests), `code-reviewer`, `regression-tester`,
   `docs-updater` — all Sonnet, medium effort. Haiku (e.g. `Explore` with `model: haiku`) only for
   mechanical work: searching, reading logs, link checks, checking translations for missing keys.
   Haiku never writes code.
-- **Parallel:** at most 3 agents at once. Each agent that edits files has its own worktree and its
+- **Parallel:** within the limit of 5. Each agent that edits files has its own worktree and its
   own files; no two agents edit the same paths. Every brief names the branch, the files, the goal
   and what "done" means.
 - **The loop runs once:** implementer builds → code-reviewer reviews → implementer gets **one**
@@ -136,12 +179,12 @@ Every planned PR gets a category in its plan entry and in the agents' briefs:
   `Level: 3` line** (not in projects treated as L3 for lack of one). A go for one merge or
   release never carries over.
 
-## Worktrees on Windows
+## Worktrees
 
 - A fresh worktree has no dependencies: install them first (`npm ci` or the project's
   equivalent) and start the preview server from the worktree before running browser tests.
 - After merging, delete the remote branch. To delete the local branch, first remove the worktree
-  with `git worktree remove` **from outside it**. Never try to delete the worktree you are running in.
+  with `git worktree remove` **from outside it**. Never try to delete the worktree you are running in (on Windows the open folder is locked).
 
 ## Testing (L3; at L2 only what the PoC question needs)
 
@@ -154,8 +197,8 @@ Every planned PR gets a category in its plan entry and in the agents' briefs:
 ## Editing files
 
 - Use the Edit/Write tools for code, SQL, migrations, regexes and docs. Never `sed -i`, heredocs,
-  `echo >` or `python -c` edits on them: the shell on this machine mangles backslash escapes
-  (`\b` became a backspace byte, `\s` became `s`).
+  `echo >` or `python -c` edits on them: some shells (e.g. Git Bash on Windows) mangle
+  backslash escapes (`\b` becomes a backspace byte, `\s` becomes `s`).
 - Read the exact target lines before patching; match their punctuation (em dash vs hyphen).
 
 ## Safety
