@@ -126,8 +126,11 @@ Every planned PR gets a category in its plan entry and in the agents' briefs:
   on CI failures, conflicts and review comments (Auto-fix).
 - **Never wait for CI inside a session.** The app forbids polling (`gh pr checks --watch`, sleep
   loops, scheduled wake-ups), and nothing wakes a session when CI turns green. At merge time check
-  once: green → merge; red → fix; pending → do other work, then end the turn with one
-  "Merge when green" button. Never end a turn with "waiting for CI" in prose.
+  once: green → merge; red → fix; pending and the merge is allowed (Low/Medium automatic merge,
+  or the owner's go for that PR) → `gh pr edit <n> --add-label merge-on-green` and end the turn:
+  the repo's *Merge on green* workflow merges it when every check passes, and a new push removes
+  the label. No such workflow in the repo → end the turn with one "Merge when green" button.
+  Never end a turn with "waiting for CI" in prose.
 - Open or merge PRs only when the owner asks — except the automatic merge of Low/Medium PRs
   under *PR risk category*, which applies **only in projects whose CLAUDE.md has an explicit
   `Level: 3` line** (not in projects treated as L3 for lack of one). A go for one merge or

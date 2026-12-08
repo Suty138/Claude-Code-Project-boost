@@ -1,0 +1,93 @@
+# Merge on green — merges a pull request labelled `merge-on-green` into `main` once every check
+# on its head commit has passed. A Claude session adds the label instead of waiting for CI
+# (sessions cannot poll CI). Works on private repositories without branch protection.
+#
+# - The label is the merge decision. Add it only where a merge is allowed: a Low/Medium automatic
+#   merge in a Level 3 project, or the owner's go for that PR.
+# - A new push removes the label, so the label always means "merge this exact commit".
+# - `workflows:` below must list the `name:` of every CI workflow that runs on pull requests.
+# - A merge made with GITHUB_TOKEN does not start other workflows. If the project deploys on a
+#   push to `main`, its deploy workflow must also run on
+#   `workflow_run: { workflows: ["Merge on green"], types: [completed] }`.
+# - One-time setup: `gh label create merge-on-green --color 0e8a16`.
+name: Merge on green
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  statuses: read
+
+concurrency:
+  group: merge-on-green-${{ github.event.pull_request.number || github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  unlabel-on-push:
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'synchronize' &&
+      contains(github.event.pull_request.labels.*.name, 'merge-on-green')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove the label after a new push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label merge-on-green
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" \
+            --body "New commits pushed: \`merge-on-green\` removed. Add it again to merge this version."
+
+  merge:
+    if: >-
+      (github.event_name == 'pull_request' && github.event.action == 'labeled' &&
+       github.event.label.name == 'merge-on-green') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'pull_request')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge if labelled and every check passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          R="$GITHUB_REPOSITORY"
+          if [ -z "${PR:-}" ]; then
+            PR=$(gh pr list --repo "$R" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          fi
+          [ -n "${PR:-}" ] || { echo "No open pull request for this run."; exit 0; }
+
+          info=$(gh pr view "$PR" --repo "$R" \
+            --json state,isDraft,baseRefName,headRefOid,mergeable,labels,statusCheckRollup)
+
+          jq -e '[.labels[].name] | index("merge-on-green") != null' <<<"$info" >/dev/null \
+            || { echo "PR #$PR is not labelled merge-on-green."; exit 0; }
+          jq -e '.state == "OPEN" and (.isDraft | not) and .baseRefName == "main"' <<<"$info" >/dev/null \
+            || { echo "PR #$PR is closed, a draft or not based on main."; exit 0; }
+
+          # Every check except this workflow's own jobs must have completed successfully.
+          total=$(jq '[.statusCheckRollup[] | select(.workflowName != "Merge on green")] | length' <<<"$info")
+          open=$(jq '[.statusCheckRollup[] | select(.workflowName != "Merge on green")
+                      | select((.status // "COMPLETED") != "COMPLETED"
+                               or ((.conclusion // .state) | IN("SUCCESS", "SKIPPED", "NEUTRAL") | not))]
+                     | length' <<<"$info")
+          if [ "$total" -eq 0 ]; then echo "No checks on PR #$PR yet."; exit 0; fi
+          if [ "$open" -ne 0 ]; then echo "$open of $total checks on PR #$PR are not green yet."; exit 0; fi
+
+          if jq -e '.mergeable == "CONFLICTING"' <<<"$info" >/dev/null; then
+            gh pr comment "$PR" --repo "$R" --body "merge-on-green: all checks green, but the PR has conflicts with \`main\`."
+            exit 0
+          fi
+
+          head=$(jq -r .headRefOid <<<"$info")
+          gh pr merge "$PR" --repo "$R" --merge --match-head-commit "$head" --delete-branch
+          echo "Merged PR #$PR at $head."
