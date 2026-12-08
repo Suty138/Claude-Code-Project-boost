@@ -87,7 +87,8 @@ in as few `AskUserQuestion` calls as possible.
    and where; which high-risk areas apply (auth, payments, migrations, DNS/mail, personal data).
 3. Create the folder, copy `~/.claude/templates/L3/` (no `Release-Runbook.md` if it doesn't
    deploy), fill as in L2. Add a `.gitignore` for the stack and a CI workflow running the test
-   command (stub if no code yet).
+   command (stub if no code yet). Keep CI fast: cache dependencies (e.g. `cache: npm` in
+   `actions/setup-node`) and run only what the local suite cannot.
 4. `git init -b main`; check `git var GIT_AUTHOR_IDENT` is the pseudonymous identity (real name or
    work email → stop and ask). Branch `docs/project-skeleton`, one commit.
 5. Creating the GitHub repo is outward-facing: confirm, then

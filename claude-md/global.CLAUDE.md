@@ -75,7 +75,7 @@ Every planned PR gets a category in its plan entry and in the agents' briefs:
 - High: Opus says so to the owner when presenting the plan, does a **deep** review (or runs
   `/code-review`) instead of a skim, and waits for the owner's go before merging.
 - **Gates for an automatic merge (Low/Medium):** the one-round review loop ended with no open
-  blocker or should-fix; regression-tester green; docs-updater done; CI green; Opus's own review
+  blocker or should-fix; regression-tester green; docs-updater done; CI green (pending → see *Git*: never wait in-session); Opus's own review
   found no flaw; the diff touches only the files in the brief. Any gate red → no merge, owner in.
 - An automatic merge goes to `main` only. **Releases, deploys and anything touching production
   still need the owner's go** (`/release`). Report every automatic merge to the owner afterwards
@@ -119,8 +119,15 @@ Every planned PR gets a category in its plan entry and in the agents' briefs:
   `git var GIT_AUTHOR_IDENT` before the first commit in any new clone; a real name or work email
   must never reach a repository. Never pass `--no-gpg-sign` or change signing config; if signing
   fails, stop and say so.
-- Before merging: bring `main` in, resolve conflicts (parallel sessions are common), run local
-  tests, wait for green CI.
+- Before merging: bring `main` in, resolve conflicts (parallel sessions are common), run the full
+  local suite. The local run is the real gate; CI confirms it.
+- **Work in a worktree and link every PR to its session.** Right after `gh pr create`, call the
+  app's `get_status`; if it does not show the PR, `bind_pr`. Only a linked PR wakes the session
+  on CI failures, conflicts and review comments (Auto-fix).
+- **Never wait for CI inside a session.** The app forbids polling (`gh pr checks --watch`, sleep
+  loops, scheduled wake-ups), and nothing wakes a session when CI turns green. At merge time check
+  once: green → merge; red → fix; pending → do other work, then end the turn with one
+  "Merge when green" button. Never end a turn with "waiting for CI" in prose.
 - Open or merge PRs only when the owner asks — except the automatic merge of Low/Medium PRs
   under *PR risk category*, which applies **only in projects whose CLAUDE.md has an explicit
   `Level: 3` line** (not in projects treated as L3 for lack of one). A go for one merge or

@@ -5,6 +5,7 @@ Standing decisions and why, newest first. A reversed decision keeps its row, mar
 
 | # | Date | Decision | Why | Alternatives considered |
 |---|---|---|---|---|
+| D6 | 2026-12-08 | Sessions never wait for CI: check once; pending → end the turn with one "Merge when green" button. Every PR is linked to its session (`bind_pr`). The local suite is the real gate. | The desktop app forbids polling CI and wakes a session only on CI failure, conflict or review comment, never on green; sessions stalled asking for a nudge. GitHub auto-merge is not possible on private repos with a Free plan (no branch protection), so the merge still needs one click. | `gh pr checks --watch` (banned polling); GitHub auto-merge (needs Pro or a public repo); an Actions workflow that merges on green (open) |
 | D5 | 2026-11-18 | MIT license (provisional, O3) | Common for small tools others should reuse | Apache-2.0, none |
 | D4 | 2026-11-18 | Commits use the GitHub no-reply address | The repo may go public; the author's real email must not appear in history | Real email |
 | D3 | 2026-11-18 | Machine paths become `{{PROJECTS_ROOT}}`, filled by `install.sh` | Any user, any OS; no personal paths in the repo | Hard-coded example path; env variable |
