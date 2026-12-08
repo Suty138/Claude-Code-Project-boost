@@ -132,6 +132,18 @@ Then:
 - Projects that existed before you installed this have no level line. They are treated as L3 for
   the rules, but **never auto-merge** until they get an explicit `Level: 3` line.
 
+## Tests
+
+```bash
+node hooks/bash-guard.test.js          # hook tests
+bash tests/install.test.sh             # installer against throwaway homes
+bash tests/scan-personal-data.sh       # personal-data scan of files, commit metadata and messages
+```
+
+CI runs all three on Linux, macOS and Windows. To also scan for your own names, put one regex per
+line in a git-ignored `.personal-patterns` file in the repo root (`#` starts a comment); the scan
+uses it locally and never prints it.
+
 ## License
 
 [MIT](LICENSE)
