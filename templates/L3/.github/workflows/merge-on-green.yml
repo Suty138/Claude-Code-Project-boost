@@ -24,6 +24,7 @@ permissions:
   pull-requests: write
   checks: read
   statuses: read
+  actions: read   # statusCheckRollup.workflowName reads the check's workflow run
 
 concurrency:
   group: merge-on-green-${{ github.event.pull_request.number || github.event.workflow_run.head_branch }}
