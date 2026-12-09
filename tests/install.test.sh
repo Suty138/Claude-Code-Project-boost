@@ -118,13 +118,15 @@ else
   for agent in code-reviewer regression-tester; do
     f="$HOME_T/.claude/agents/$agent.md"
     # frontmatter = lines between the first two '---' lines
-    line=$(awk '/^---[ \t]*$/ { c++; next } c == 1 && /^disallowedTools:/ { print; exit }' "$f" 2>/dev/null)
-    case "$line" in
-      *Edit*) ;;
+    line=$(awk '/^---[[:space:]]*$/ { c++; next } c == 1 && /^disallowedTools:/ { print; exit }' "$f" 2>/dev/null)
+    # strip the key, split on commas, trim: whole list items, padded with spaces
+    items=" $(printf '%s' "${line#disallowedTools:}" | tr ',\t\r' '   ' | tr -s ' ') "
+    case "$items" in
+      *" Edit "*) ;;
       *) msg="$msg $agent: disallowedTools missing Edit;" ;;
     esac
-    case "$line" in
-      *Write*) ;;
+    case "$items" in
+      *" Write "*) ;;
       *) msg="$msg $agent: disallowedTools missing Write;" ;;
     esac
   done
