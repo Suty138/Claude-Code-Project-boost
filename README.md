@@ -68,8 +68,8 @@ At L3 the main session (Opus, high effort) plans and reviews. It doesn't write t
 
 The shipped agents preload no skills (see `docs/decisions/Decision-Log.md`, D16). To add one, list
 it under `skills:` in the agent's frontmatter. Claude Code injects the full text of each listed
-skill into the agent at startup, not only its description. A skill that isn't installed is
-skipped, with a warning in Claude Code's debug log.
+skill into the agent at startup, not only its description. According to the Claude Code docs, a
+skill that isn't installed is skipped, with a warning in the debug log. Add to the frontmatter:
 
 ```yaml
 skills:
@@ -78,9 +78,10 @@ skills:
 
 - **Per project:** copy the agent to that project's `.claude/agents/<name>.md` and edit the copy.
   It takes priority over the same-named agent in `~/.claude/agents`. Copy with
-  `cp ~/.claude/agents/implementer.md .claude/agents/` (Linux, macOS) or
-  `Copy-Item "$HOME\.claude\agents\implementer.md" .claude\agents\` (Windows PowerShell). Don't
-  edit the global copy: `install.sh` skips existing files, but `--force` overwrites it.
+  `mkdir -p .claude/agents && cp ~/.claude/agents/implementer.md .claude/agents/` (Linux, macOS)
+  or `New-Item -ItemType Directory -Force .claude\agents | Out-Null; Copy-Item "$HOME\.claude\agents\implementer.md" .claude\agents\`
+  (Windows PowerShell). Don't edit the global copy: `install.sh` skips existing files, but
+  `--force` overwrites it.
 - **Do preload** know-how skills, such as a project's testing, translation or framework
   conventions.
 - **Don't preload** skills that stop to wait for the owner, such as `/np`, `/release` and
