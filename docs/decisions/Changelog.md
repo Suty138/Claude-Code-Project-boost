@@ -6,6 +6,7 @@ One dated row per change, newest first. Releases get a heading with their tag.
 
 | Date | Change | PR |
 |---|---|---|
+| 2026-12-09 | README: how to give an agent skills | — |
 | 2026-12-09 | Read-only agents (code-reviewer, regression-tester) deny Claude Code's file-editing tools; install test guards it (D16) | — |
 | 2026-12-08 | Sessions never wait for CI: check once, link every PR to its session, end with a button or the `merge-on-green` label (D14). New L3 template `.github/workflows/merge-on-green.yml` merges a labelled PR into `main` once every check passes (D15) | — |
 | 2026-11-30 | CI workflow (Linux, macOS, Windows): hook tests, install test, personal-data scan; optional git-ignored `.personal-patterns` for local scans | — |
