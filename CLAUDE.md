@@ -80,10 +80,12 @@ docs/          this project's own docs (not installed)
 
 - Automated: the hook tests, the install tests and the personal-data scan. The CI workflow
   (`.github/workflows/ci.yml`) runs all three on Linux, macOS and Windows; on macOS the two bash
-  scripts run with `/bin/bash` (3.2). CI has not yet run on GitHub (Phase 0 in `docs/PLAN.md`),
-  so macOS is not yet tested; until CI is green, every merge waits for the owner.
+  scripts run with `/bin/bash` (3.2). CI first ran green on all three on 2026-12-09 (PR #3).
+  A macOS job cancelled because no runner picked it up ("not acquired by Runner") is GitHub
+  capacity, not a test failure: re-run the failed job. Until the Phase 0 gate in `docs/PLAN.md`
+  is passed (`main` protected), every merge waits for the owner.
 - By hand: a skill change is tried in a real Claude Code session; an installer change on at least
-  one other OS (Linux and Windows have been tested, macOS not yet).
+  one other OS (Linux, Windows and macOS have been tested).
 
 ## Deployment
 
