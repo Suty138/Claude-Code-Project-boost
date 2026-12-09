@@ -108,6 +108,31 @@ else
   if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
 fi
 
+# (f) read-only agents deny the file-editing tools in their frontmatter
+name="(f) read-only agents disallow Edit and Write"
+fresh
+if ! run_install "$ROOT_T"; then
+  fail "$name" "exit code non-zero"
+else
+  msg=""
+  for agent in code-reviewer regression-tester; do
+    f="$HOME_T/.claude/agents/$agent.md"
+    # frontmatter = lines between the first two '---' lines
+    line=$(awk '/^---[[:space:]]*$/ { c++; next } c == 1 && /^disallowedTools:/ { print; exit }' "$f" 2>/dev/null)
+    # strip the key, split on commas, trim: whole list items, padded with spaces
+    items=" $(printf '%s' "${line#disallowedTools:}" | tr ',\t\r' '   ' | tr -s ' ') "
+    case "$items" in
+      *" Edit "*) ;;
+      *) msg="$msg $agent: disallowedTools missing Edit;" ;;
+    esac
+    case "$items" in
+      *" Write "*) ;;
+      *) msg="$msg $agent: disallowedTools missing Write;" ;;
+    esac
+  done
+  if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
+fi
+
 if [ "$failed" -ne 0 ]; then
   echo "install tests: $failed failed"
   exit 1
