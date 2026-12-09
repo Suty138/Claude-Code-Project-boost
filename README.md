@@ -50,7 +50,9 @@ At L3 the main session (Opus, high effort) plans and reviews. It doesn't write t
 - **Agents** (Sonnet, medium effort): `implementer`, `code-reviewer`, `regression-tester`,
   `docs-updater`. Haiku only does mechanical work such as searches, log reading and link checks.
   They share the limit of 5 with the helpers; each agent that edits runs in its own worktree, and
-  no two agents edit the same files.
+  no two agents edit the same files. `code-reviewer` and `regression-tester` can't use Claude
+  Code's file-editing tools (`disallowedTools`), but they still have Bash, so their "change
+  nothing" rule rests on their instructions as well.
 - **The review loop runs once:** build → review → one fix round → re-check of those findings
   only. Anything still open brings the human back in. Agents never ping-pong with each other.
 - **Every PR gets a risk category** in the plan:
