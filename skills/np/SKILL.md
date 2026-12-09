@@ -87,10 +87,15 @@ in as few `AskUserQuestion` calls as possible.
    and where; which high-risk areas apply (auth, payments, migrations, DNS/mail, personal data).
 3. Create the folder, copy `~/.claude/templates/L3/` (no `Release-Runbook.md` if it doesn't
    deploy), fill as in L2. Add a `.gitignore` for the stack and a CI workflow running the test
-   command (stub if no code yet).
+   command (stub if no code yet), with `name: CI` (the template's
+   `.github/workflows/merge-on-green.yml` listens for that name). Keep CI fast: cache
+   dependencies (e.g. `cache: npm` in `actions/setup-node`) and run only what the local suite
+   cannot. If it deploys on a push to `main`, follow the deploy note at the top of
+   `merge-on-green.yml`.
 4. `git init -b main`; check `git var GIT_AUTHOR_IDENT` is the pseudonymous identity (real name or
    work email → stop and ask). Branch `docs/project-skeleton`, one commit.
 5. Creating the GitHub repo is outward-facing: confirm, then
    `gh repo create <name> --private --source . --push`. Never public unless the owner says so.
+   Then `gh label create merge-on-green --color 0e8a16` (used by the merge-on-green workflow).
 6. `change_directory` to the folder, then the first plan (global CLAUDE.md → *Orchestration*);
    wait for approval before any agent starts.

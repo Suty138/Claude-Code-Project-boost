@@ -38,8 +38,18 @@ rule wins over the defaults below.
   part green.
 - A failing test: decide out loud whether the code or the test is wrong. Never loosen an
   assertion to go green.
-- Check CI on the PR (`gh pr checks`). A green CI tick is not the whole suite if the project
-  says otherwise.
+- Check CI on the PR **once** (`gh pr checks`, no `--watch`). A green CI tick is not the whole
+  suite if the project says otherwise.
+- Make sure the PR is linked to this session: the app's `get_status`, then `bind_pr` if it does
+  not show it, so a CI failure or conflict wakes the session.
+- **CI pending: never wait in the session** (no `--watch`, sleep loops, scheduled wake-ups; the
+  app forbids polling and nothing wakes the session on green). Finish everything else, then:
+  - repo has `.github/workflows/merge-on-green.yml` and the merge is allowed (step 5) →
+    `gh pr edit <n> --add-label merge-on-green` and end the turn; GitHub merges when every check
+    passes. Report it as "queued to merge on green", not as merged.
+  - otherwise → end the turn with one "Merge when green" button and check once more next turn.
+- CI red: treat it like a failing local test. CI not reachable (permission error): say so with
+  the message, merge only on the owner's explicit go.
 
 ## 4. Check what rides along
 
@@ -54,7 +64,9 @@ rule wins over the defaults below.
 
 Show a short summary: what the PR does, test results, CI status, anything not verified,
 anything that follows the merge (migrations, deploy, release). Then **wait for the user's
-explicit go** unless they already said "merge it" for this PR in this conversation.
+explicit go** unless they already said "merge it" for this PR in this conversation. A go
+given while CI is pending holds for that PR: add the `merge-on-green` label (see step 3), or
+merge as soon as a later check shows it green.
 
 **Exception — automatic merge:** in a project whose `CLAUDE.md` has an explicit `Level: 3`
 line, a PR that Opus categorised **Low** or **Medium** in the approved plan merges without the
