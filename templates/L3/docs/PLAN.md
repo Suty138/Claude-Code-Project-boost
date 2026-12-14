@@ -30,8 +30,9 @@ Each phase ends with a gate; the next starts only when the gate is passed.
 - [ ] Repository, branch rules, CI
 - [ ] Local dev and test commands documented in `CLAUDE.md`
 - [ ] Riskiest technical assumption tested: {{spike}}
+- [ ] {{Guides chosen at setup, one line each: "Write the <name> guide (<covers>) → docs/guides/<file>.md"; none chosen → delete this line and the gate's guides sentence}}
 
-Gate: {{what must be true}}
+Gate: {{what must be true}}; the guides chosen at setup are written before Phase 1 code starts.
 
 ### Phase 1: {{name}}
 

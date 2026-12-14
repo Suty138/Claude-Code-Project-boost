@@ -85,13 +85,24 @@ in as few `AskUserQuestion` calls as possible.
    the app's model/effort tools with their OK) before planning.
 2. Ask (one `AskUserQuestion`): folder name (= GitHub repo name); type and stack; does it deploy
    and where; which high-risk areas apply (auth, payments, migrations, DNS/mail, personal data).
+   Then a **separate** `AskUserQuestion` (the first is full) on one topic, **"Which guides will
+   this project need?"**, as two `multiSelect` questions; picking none is fine:
+   - **Product:** Design (how the UX should look and feel) · Style (colours, fonts, logo) ·
+     Voice (tone, wording, languages).
+   - **Business & tech:** Competitor analysis (who else solves this, how we differ) ·
+     Monetization (free or paid; how and what to charge) · Tech stack (language, framework,
+     architecture, hosting, licensing).
 3. Create the folder, copy `~/.claude/templates/L3/` (no `Release-Runbook.md` if it doesn't
    deploy), fill as in L2. Add a `.gitignore` for the stack and a CI workflow running the test
    command (stub if no code yet), with `name: CI` (the template's
    `.github/workflows/merge-on-green.yml` listens for that name). Keep CI fast: cache
    dependencies (e.g. `cache: npm` in `actions/setup-node`) and run only what the local suite
    cannot. If it deploys on a push to `main`, follow the deploy note at the top of
-   `merge-on-green.yml`.
+   `merge-on-green.yml`. Record each chosen guide as one unticked line in `docs/PLAN.md` Phase 0
+   (`- [ ] Write the <name> guide (<covers>) → docs/guides/<file>.md`, files `design.md`,
+   `style.md`, `voice.md`, `competitors.md`, `monetization.md`, `tech-stack.md`) in place of the
+   template's guides placeholder line; none chosen → delete that line and the gate's guides sentence. Write no guide now: they
+   are written later, before Phase 1 code.
 4. `git init -b main`; check `git var GIT_AUTHOR_IDENT` is the pseudonymous identity (real name or
    work email → stop and ask). Branch `docs/project-skeleton`, one commit.
 5. Creating the GitHub repo is outward-facing: confirm, then
