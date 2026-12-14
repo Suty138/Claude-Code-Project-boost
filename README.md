@@ -41,8 +41,9 @@ Each project's `CLAUDE.md` carries a `Templates: N` line under the `Level:` line
 templates change, `templates/UPGRADES.md` gets a new numbered step (what changed, what to do, how
 to tell it is already there). `/np update` lists the steps above the project's number, applies the
 ones you pick, skips what is already present, and never overwrites your content: a file that
-exists but differs is shown as a diff and you decide. At L2 it edits in place; at L3 it opens a PR
-on a `docs/template-update-<N>` branch. Changes to the global rules reach you when you update
+exists but differs is shown as a diff and you decide. The number it writes back is the highest step reached with no
+gap, so a step you leave unpicked holds it back until you apply it. At L2 it edits in place; at L3
+it opens a PR on a `docs/template-update-<version>` branch. Changes to the global rules reach you when you update
 `~/.claude`, not through `/np update`.
 
 ## Ad-hoc helper subagents (every level)
@@ -113,6 +114,7 @@ skills/
   release/               end-to-end release that stops for an explicit go before production
 agents/                  implementer, code-reviewer, regression-tester, docs-updater
 templates/L2/ L3/        the files /np and /npp create
+templates/UPGRADES.md    numbered upgrade steps that /np update applies to older projects
 claude-md/
   global.CLAUDE.md       goes to ~/.claude/CLAUDE.md: levels, orchestration, PR categories, working rules
   projects-root.CLAUDE.md  goes to <projects root>/CLAUDE.md: layout per level, your environment

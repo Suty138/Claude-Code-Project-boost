@@ -46,7 +46,7 @@ because the file is not in the repo.
 ```
 skills/        /np /npp /npa, merge-pr, prove-bug, release
 agents/        implementer, code-reviewer, regression-tester, docs-updater
-templates/     L2/ and L3/ files the skills create
+templates/     L2/ and L3/ files the skills create; UPGRADES.md (numbered steps for /np update)
 claude-md/     global.CLAUDE.md -> ~/.claude/CLAUDE.md; projects-root.CLAUDE.md -> <projects root>/CLAUDE.md
 hooks/         bash-guard.js + its tests
 install.sh     fills {{PROJECTS_ROOT}}, copies into ~/.claude
