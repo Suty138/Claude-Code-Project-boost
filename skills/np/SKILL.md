@@ -1,7 +1,7 @@
 ---
 name: np
-description: New project — run as the first thing in a new session. Asks the level (L1 Brainstorm, L2 PoC, L3 Project) and sets it up; L2 can start from an archived idea in _ideas. Also "/np status". Promote with /npp, archive or park with /npa. Use when the user starts something new or says "new project", "bootstrap", "np".
-argument-hint: "[status | idea in a few words]"
+description: New project — run as the first thing in a new session. Asks the level (L1 Brainstorm, L2 PoC, L3 Project) and sets it up; L2 can start from an archived idea in _ideas. Also "/np status" and "/np update" (bring an older project's template files up to date). Promote with /npp, archive or park with /npa. Use when the user starts something new or says "new project", "bootstrap", "np", "update templates".
+argument-hint: "[status | update | idea in a few words]"
 model: sonnet
 ---
 
@@ -9,7 +9,8 @@ model: sonnet
 
 Rules per level: `~/.claude/CLAUDE.md` → *Project levels*. Templates: `~/.claude/templates/L2/`,
 `~/.claude/templates/L3/`. Archived ideas: `{{PROJECTS_ROOT}}/_ideas/`.
-**Never overwrite an existing file.** `/np status` → say level and status, stop.
+**Never overwrite an existing file.** `/np status` → say level and status and
+`templates <stamp> of <current>` (see *Template version*), stop. `/np update` → *Update* below.
 
 **Speed:** everything needed to start is gathered below at load time. Don't run `ls`, `cat` or
 `find` to rediscover it, don't read the global CLAUDE.md or the L2 templates, and ask everything
@@ -19,6 +20,7 @@ in as few `AskUserQuestion` calls as possible.
 
 - Working directory: !`pwd`
 - Level line: !`grep -m1 '^Level:' CLAUDE.md 2>/dev/null || echo "none"`
+- Templates line: !`grep -m1 '^Templates:' CLAUDE.md 2>/dev/null || echo "none"`
 - Git: !`git rev-parse --is-inside-work-tree 2>/dev/null || echo "no git"`
 - Files here: !`ls -A 2>/dev/null | head -15 | tr '\n' ' '; echo`
 - Archived ideas (newest first): !`cd "{{PROJECTS_ROOT}}/_ideas" 2>/dev/null && for d in $(ls -t | head -5); do echo "  - $d: $(head -1 "$d/IDEA.md" 2>/dev/null)"; done; echo "  (end)"`
@@ -29,6 +31,16 @@ in as few `AskUserQuestion` calls as possible.
 - No line, directory is the session's own temporary folder (not under `{{PROJECTS_ROOT}}`, no git)
   → nothing started yet (or L1).
 - A project folder with a `CLAUDE.md` but no level line → ask the owner; don't guess.
+
+## Template version
+
+Upgrade steps, newest last. **Current version M = the highest step number.** A project's
+`Templates: N` line (directly under `Level:`; missing = 0) says which steps it has.
+New L2/L3 projects and `/npp` write `Templates: M` (the template's `{{N}}`).
+
+<upgrades>
+!`cat ~/.claude/templates/UPGRADES.md`
+</upgrades>
 
 ## Start
 
@@ -59,8 +71,8 @@ in as few `AskUserQuestion` calls as possible.
    - **Languages:** EN · DE + EN · NL + EN.
    - **PoC question** (what must it prove, and what evidence settles it): 2 suggested questions.
 3. Create `{{PROJECTS_ROOT}}/<name>` (exists → stop and ask; always quote the path) and
-   write the three files below with `Write` directly — fill `{{PROJECT_NAME}}`, dates and what the
-   answers give; leave the rest as visible `{{…}}`. Never invent commands, hosts, prices or dates.
+   write the three files below with `Write` directly — fill `{{PROJECT_NAME}}`, dates, `{{N}}`
+   (= M, see *Template version*) and what the answers give; leave the rest as visible `{{…}}`. Never invent commands, hosts, prices or dates.
 
    <template path="CLAUDE.md">
    !`cat ~/.claude/templates/L2/CLAUDE.md`
@@ -93,7 +105,7 @@ in as few `AskUserQuestion` calls as possible.
      Monetization (free or paid; how and what to charge) · Tech stack (language, framework,
      architecture, hosting, licensing).
 3. Create the folder, copy `~/.claude/templates/L3/` (no `Release-Runbook.md` if it doesn't
-   deploy), fill as in L2. Add a `.gitignore` for the stack and a CI workflow running the test
+   deploy), fill as in L2 (including `Templates: M`). Add a `.gitignore` for the stack and a CI workflow running the test
    command (stub if no code yet), with `name: CI` (the template's
    `.github/workflows/merge-on-green.yml` listens for that name). Keep CI fast: cache
    dependencies (e.g. `cache: npm` in `actions/setup-node`) and run only what the local suite
@@ -110,3 +122,25 @@ in as few `AskUserQuestion` calls as possible.
    Then `gh label create merge-on-green --color 0e8a16` (used by the merge-on-green workflow).
 6. `change_directory` to the folder, then the first plan (global CLAUDE.md → *Orchestration*);
    wait for approval before any agent starts.
+
+## Update (`/np update`)
+
+Brings **this** project's template-derived files up to the current version M, never overwriting
+the owner's content. Never touch `~/.claude` itself.
+
+1. **Level line missing or L1** → nothing to update, say so, stop. Read `Templates: N` (missing
+   = 0). N = M → "up to date", stop.
+2. List the steps above N that apply to this level, with each step's risk category. Show them and
+   ask in one `AskUserQuestion`: all, or pick which.
+3. Per chosen step, follow its *Do*; first check *Already present if* and skip (say so) when it
+   holds. Create missing files from `~/.claude/templates/…`, insert missing sections, and where a
+   target file exists but differs, show the diff and ask. Never overwrite. Steps that are
+   outward-facing (GitHub label, repo settings) are confirmed first.
+4. Set `Templates: M` under the `Level:` line (add the line if missing) and add a Decision Log
+   row: date, N → M, steps applied and skipped. A step the owner left unpicked stays open: set
+   the stamp to the highest fully handled step instead of M, and say so.
+5. **L2:** edit in place, no git. **L3:** branch `docs/template-update-<M>` off `main` (identity
+   check as in *L3 Project*), one commit per step plus one for stamp and log, then open a PR
+   whose risk category is the highest among the applied steps. High → wait for the owner's go
+   (`/merge-pr` rules); Low/Medium follow the normal automatic-merge gates.
+6. Report: steps applied / skipped (why), files changed, the PR.

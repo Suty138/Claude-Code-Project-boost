@@ -84,6 +84,8 @@ confirming). First commit: everything, including the PoC as decided.
 
 ## Every promotion
 
-- Level line: `Level: N (…) · since <today> · Status: active`.
+- Level line: `Level: N (…) · since <today> · Status: active`, and directly under it
+  `Templates: M` (M = the highest step number in `~/.claude/templates/UPGRADES.md`; read its
+  headings with `grep '^## Step' ~/.claude/templates/UPGRADES.md`).
 - Decision Log row: date, from → to, gate answers, what was carried over, what was left behind.
 - Report: files created / carried over / left behind, and the open `{{…}}` that matter most.

@@ -1,6 +1,7 @@
 # CLAUDE.md — {{PROJECT_NAME}}
 
 Level: 3 (Project) · since {{YYYY-MM-DD}} · Status: active
+Templates: {{N}}
 
 Loaded at the start of every session. General rules come from `~/.claude/CLAUDE.md` (see
 *Project levels* and *Orchestration*: level 3 rules apply) and `{{PROJECTS_ROOT}}/CLAUDE.md`;
