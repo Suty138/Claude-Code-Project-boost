@@ -6,6 +6,7 @@ One dated row per change, newest first. Releases get a heading with their tag.
 
 | Date | Change | PR |
 |---|---|---|
+| 2026-12-14 | `/np` (L3) and `/npp` (L2 → L3) ask which of six guides the project needs and record them as unticked Phase 0 items; L3 plan template gets the placeholder line and gate wording (D17) | — |
 | 2026-12-09 | Docs: CI green on Linux, macOS and Windows for the first time; macOS bash 3.2 install confirmed; Phase 0 CI items ticked | — |
 | 2026-12-09 | README: how to give an agent skills | — |
 | 2026-12-09 | Read-only agents (code-reviewer, regression-tester) deny Claude Code's file-editing tools; install test guards it (D16) | — |

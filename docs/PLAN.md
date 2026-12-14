@@ -48,6 +48,8 @@ Gate: CI green on all three OSes; `main` protected.
 
 ### Phase 1: First release
 
+- [x] `/np` and `/npp` ask which of six guides an L3 project needs and record them in Phase 0 of
+      its plan (D17) — size S, Medium
 - [ ] Decide O1 and O3
 - [ ] `docs/guides/`: a short user guide for the commands, if the README gets too long — size S
 - [ ] Tag `v1.0` with `/release` after the owner's go

@@ -28,6 +28,10 @@ gets exactly the files and rules it needs, and projects only move **up** a level
 - **L2 → L3:** did the PoC answer its question (with evidence), stack and hosting, what happens to
   the PoC code (base / reference / thrown away), high-risk areas, the GitHub repo.
 
+Creating or promoting to L3 also asks which guides the project will need (design, style, voice,
+competitor analysis, monetization, tech stack). The choice only becomes unticked items in Phase 0
+of the plan; the guides are written later, before Phase 1 code.
+
 Every promotion, park and resume adds a row to the project's Decision Log.
 
 ## Ad-hoc helper subagents (every level)

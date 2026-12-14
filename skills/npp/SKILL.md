@@ -60,6 +60,21 @@ Gate:
 4. High-risk areas: auth, payments, migrations, DNS/mail, personal data — which apply?
 5. GitHub repo name (private), budget, deadline.
 
+Then a **separate** `AskUserQuestion` after the gate, on one topic, **"Which guides will this
+project need?"**, as two `multiSelect` questions; picking none is fine:
+- **Product:** Design (how the UX should look and feel) · Style (colours, fonts, logo) · Voice
+  (tone, wording, languages).
+- **Business & tech:** Competitor analysis (who else solves this, how we differ) · Monetization
+  (free or paid; how and what to charge) · Tech stack (language, framework, architecture,
+  hosting, licensing).
+
+Mention in the question text any guide the PoC already makes obvious (e.g. the PoC settled the
+stack) as a suggestion only; the owner's click is the answer. Record each chosen guide as one
+unticked line in the L3 `docs/PLAN.md` Phase 0 (`- [ ] Write the <name> guide (<covers>) →
+docs/guides/<file>.md`, files `design.md`, `style.md`, `voice.md`, `competitors.md`,
+`monetization.md`, `tech-stack.md`); none chosen → delete the template's placeholder line. Write
+no guide now: they are written later, before Phase 1 code.
+
 Then, in the same folder: snapshot the L2 plan to `docs/reviews/YYYY-MM-DD-poc-plan.md` (never
 edited again); add the missing L3 files; replace `CLAUDE.md` and `docs/PLAN.md` with their L3
 versions **carrying over every filled-in fact** (show the owner the diff first); then the git
