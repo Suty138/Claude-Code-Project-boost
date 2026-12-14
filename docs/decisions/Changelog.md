@@ -6,6 +6,7 @@ One dated row per change, newest first. Releases get a heading with their tag.
 
 | Date | Change | PR |
 |---|---|---|
+| 2026-12-14 | `/np update` and `Templates: N` stamp in project `CLAUDE.md`; new `templates/UPGRADES.md` with backfilled steps 1 (merge-on-green) and 2 (guides question); `/np status` shows the template version (D18) | — |
 | 2026-12-14 | `/np` (L3) and `/npp` (L2 → L3) ask which of six guides the project needs and record them as unticked Phase 0 items; L3 plan template gets the placeholder line and gate wording (D17) | — |
 | 2026-12-09 | Docs: CI green on Linux, macOS and Windows for the first time; macOS bash 3.2 install confirmed; Phase 0 CI items ticked | — |
 | 2026-12-09 | README: how to give an agent skills | — |

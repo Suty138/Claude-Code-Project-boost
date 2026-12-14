@@ -1,6 +1,7 @@
 # CLAUDE.md — {{PROJECT_NAME}}
 
 Level: 2 (PoC) · since {{YYYY-MM-DD}} · Status: active
+Templates: {{N}}
 
 Loaded at the start of every session. General rules: `~/.claude/CLAUDE.md` (see *Project levels*:
 level 2 rules apply) and `{{PROJECTS_ROOT}}/CLAUDE.md`. This file wins where they disagree.

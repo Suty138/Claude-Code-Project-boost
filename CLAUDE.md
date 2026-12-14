@@ -46,7 +46,7 @@ because the file is not in the repo.
 ```
 skills/        /np /npp /npa, merge-pr, prove-bug, release
 agents/        implementer, code-reviewer, regression-tester, docs-updater
-templates/     L2/ and L3/ files the skills create
+templates/     L2/ and L3/ files the skills create; UPGRADES.md (numbered steps for /np update)
 claude-md/     global.CLAUDE.md -> ~/.claude/CLAUDE.md; projects-root.CLAUDE.md -> <projects root>/CLAUDE.md
 hooks/         bash-guard.js + its tests
 install.sh     fills {{PROJECTS_ROOT}}, copies into ~/.claude
@@ -58,6 +58,8 @@ docs/          this project's own docs (not installed)
 - **Nothing personal in any committed file:** no real names, emails, machine paths, project or
   client names, hosting providers, tokens. Machine paths are written as `{{PROJECTS_ROOT}}`.
   Scan the staged diff before every commit.
+- Every PR that changes `templates/` (or the files `/np` and `/npp` write into projects) adds a
+  step to `templates/UPGRADES.md` in the same PR, so `/np update` can bring older projects along.
 - Commits use the GitHub no-reply identity set in this repo's local config; check with
   `git var GIT_AUTHOR_IDENT` before committing.
 - The repo holds the **published** versions. The owner's working copies live in `~/.claude`;

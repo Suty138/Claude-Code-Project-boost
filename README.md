@@ -16,7 +16,8 @@ gets exactly the files and rules it needs, and projects only move **up** a level
 
 | Command | What it does |
 |---|---|
-| `/np` | **New project.** Run it as the first thing in a new session. Asks the level and sets it up. L2 can start from an archived idea. `/np status` shows the level. |
+| `/np` | **New project.** Run it as the first thing in a new session. Asks the level and sets it up. L2 can start from an archived idea. `/np status` shows the level and template version. |
+| `/np update` | **Update** an older project's template-derived files to the current template version, step by step, never overwriting your content. |
 | `/npp` | **Promote** one level up (L1 → L2 → L3), after gate questions. Never goes down. |
 | `/npa` | **Archive.** An L1 brainstorm goes to `<projects root>/_ideas/`; an L2/L3 project is parked with a "where we stopped" note. Then the session archives itself: the state lives in files, not the chat. |
 | `/npa resume` | From **any** session: lists every parked project and unused idea, and picks one up. |
@@ -33,6 +34,17 @@ competitor analysis, monetization, tech stack). The choice only becomes unticked
 of the plan; the guides are written later, before Phase 1 code.
 
 Every promotion, park and resume adds a row to the project's Decision Log.
+
+### Keeping older projects current
+
+Each project's `CLAUDE.md` carries a `Templates: N` line under the `Level:` line. When the
+templates change, `templates/UPGRADES.md` gets a new numbered step (what changed, what to do, how
+to tell it is already there). `/np update` lists the steps above the project's number, applies the
+ones you pick, skips what is already present, and never overwrites your content: a file that
+exists but differs is shown as a diff and you decide. The number it writes back is the highest step reached with no
+gap, so a step you leave unpicked holds it back until you apply it. At L2 it edits in place; at L3
+it opens a PR on a `docs/template-update-<version>` branch. Changes to the global rules reach you when you update
+`~/.claude`, not through `/np update`.
 
 ## Ad-hoc helper subagents (every level)
 
@@ -102,6 +114,7 @@ skills/
   release/               end-to-end release that stops for an explicit go before production
 agents/                  implementer, code-reviewer, regression-tester, docs-updater
 templates/L2/ L3/        the files /np and /npp create
+templates/UPGRADES.md    numbered upgrade steps that /np update applies to older projects
 claude-md/
   global.CLAUDE.md       goes to ~/.claude/CLAUDE.md: levels, orchestration, PR categories, working rules
   projects-root.CLAUDE.md  goes to <projects root>/CLAUDE.md: layout per level, your environment
