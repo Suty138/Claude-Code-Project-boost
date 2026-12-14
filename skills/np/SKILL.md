@@ -101,7 +101,7 @@ in as few `AskUserQuestion` calls as possible.
    `merge-on-green.yml`. Record each chosen guide as one unticked line in `docs/PLAN.md` Phase 0
    (`- [ ] Write the <name> guide (<covers>) → docs/guides/<file>.md`, files `design.md`,
    `style.md`, `voice.md`, `competitors.md`, `monetization.md`, `tech-stack.md`) in place of the
-   template's guides placeholder line; none chosen → delete that line. Write no guide now: they
+   template's guides placeholder line; none chosen → delete that line and the gate's guides sentence. Write no guide now: they
    are written later, before Phase 1 code.
 4. `git init -b main`; check `git var GIT_AUTHOR_IDENT` is the pseudonymous identity (real name or
    work email → stop and ask). Branch `docs/project-skeleton`, one commit.
