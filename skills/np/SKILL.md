@@ -39,8 +39,11 @@ Upgrade steps, newest last. **Current version M = the highest step number.** A p
 New L2/L3 projects and `/npp` write `Templates: M` (the template's `{{N}}`).
 
 <upgrades>
-!`cat ~/.claude/templates/UPGRADES.md`
+!`cat ~/.claude/templates/UPGRADES.md 2>/dev/null || echo "UPGRADES.md missing: run install.sh --force; ask the owner, do not write a stamp"`
 </upgrades>
+
+If that block says `UPGRADES.md missing`, don't guess M: say so and ask the owner. Don't write a
+`Templates:` line or run `/np update`.
 
 ## Start
 
@@ -128,7 +131,8 @@ New L2/L3 projects and `/npp` write `Templates: M` (the template's `{{N}}`).
 Brings **this** project's template-derived files up to the current version M, never overwriting
 the owner's content. Never touch `~/.claude` itself.
 
-1. **Level line missing or L1** → nothing to update, say so, stop. Read `Templates: N` (missing
+1. **L1 or no project** → nothing to update, say so, stop. A `CLAUDE.md` without a Level line →
+   ask the owner for the level (as in *Current level*). Read `Templates: N` (missing
    = 0). N = M → "up to date", stop.
 2. List the steps above N that apply to this level, with each step's risk category. Show them and
    ask in one `AskUserQuestion`: all, or pick which.
@@ -136,10 +140,12 @@ the owner's content. Never touch `~/.claude` itself.
    holds. Create missing files from `~/.claude/templates/…`, insert missing sections, and where a
    target file exists but differs, show the diff and ask. Never overwrite. Steps that are
    outward-facing (GitHub label, repo settings) are confirmed first.
-4. Set `Templates: M` under the `Level:` line (add the line if missing) and add a Decision Log
-   row: date, N → M, steps applied and skipped. A step the owner left unpicked stays open: set
-   the stamp to the highest fully handled step instead of M, and say so.
-5. **L2:** edit in place, no git. **L3:** branch `docs/template-update-<M>` off `main` (identity
+4. Set `Templates: <stamp reached>` under the `Level:` line (add the line if missing) and add a
+   Decision Log row: date, N → stamp, steps applied and skipped. The stamp is the highest step
+   reached contiguously from N with no gap, where each step counts as handled if applied, already
+   present, or not for this level (an L2 project therefore reaches M). A step the owner left
+   unpicked stays open and stops the stamp before it; there is no "skip permanently". Say so.
+5. **L2:** edit in place, no git. **L3:** branch `docs/template-update-<stamp reached>` off `main` (identity
    check as in *L3 Project*), one commit per step plus one for stamp and log, then open a PR
    whose risk category is the highest among the applied steps. High → wait for the owner's go
    (`/merge-pr` rules); Low/Medium follow the normal automatic-merge gates.

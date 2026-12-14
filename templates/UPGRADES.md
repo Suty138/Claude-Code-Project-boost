@@ -9,6 +9,10 @@ Rules for every step:
 
 - Apply a step only to the levels it names, and only if its *Already present if* check does not
   hold (then skip it and say so).
+- The stamp a project ends with is the highest step reached contiguously from its old number with
+  no gap. A step counts as handled if applied, already present, or not for the project's level
+  (so an L2 project reaches the current version). A step left unpicked stops the stamp before it;
+  there is no "skip permanently".
 - Never overwrite the owner's content: create missing files, insert missing sections, and show a
   diff and ask where a file exists but differs.
 - New steps go at the end, numbered in sequence, in the same PR that changes `templates/` or the
