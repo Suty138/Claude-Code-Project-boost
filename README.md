@@ -109,7 +109,7 @@ skills:
 ```
 skills/
   np/ npp/ npa/          the lifecycle commands
-  merge-pr/              safe merges (conflicts, tests, stacked PRs, the L3 auto-merge rule)
+  merge-pr/              safe merges in the background (conflicts, tests, stacked PRs, L3 auto-merge)
   prove-bug/             no fix until the cause is proven with a failing test, then mutation-checked
   release/               end-to-end release that stops for an explicit go before production
 agents/                  implementer, code-reviewer, regression-tester, docs-updater
