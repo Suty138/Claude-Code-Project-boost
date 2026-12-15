@@ -50,13 +50,14 @@ in the session.
 - `prepared`: show the Gate summary and wait for the go. On the go, merge in the session (quick: CI
   once, merge, delete the remote branch) or relaunch in mode `merge-go`.
 - `pending` (CI pending, no merge-on-green workflow): end the turn with one "Merge when green"
-  button (D14) and check once next turn.
+  button and check once next turn.
 - `stopped`: the session takes over from that step, in the foreground.
-- `merged` or `queued on green`: where the local head branch is checked out and clean,
-  `git merge --ff-only origin/<head>`; pull the base the same way. Remove the agent's worktree
-  with `git worktree remove` from outside it, then delete only its temporary branch
-  (`worktree-agent-…`). Report as in Merge and clean up (queued is "queued to merge on green",
-  not merged).
+- `merged` or `queued on green`: pull the base where it is checked out and clean. Report as in
+  Merge and clean up (queued is "queued to merge on green", not merged).
+- Every outcome: if the agent pushed and the remote head branch still exists, fast-forward the
+  local head branch where it is checked out and clean (`git merge --ff-only origin/<head>`).
+  Remove the agent's worktree with `git worktree remove` from outside it (a stopped run: once the
+  session no longer needs it), then delete only the temporary branch its report names.
 
 ## Gate
 

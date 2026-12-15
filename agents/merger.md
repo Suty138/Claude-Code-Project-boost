@@ -66,4 +66,4 @@ didn't start. End the report with **Cleanup:** "stopped: <what, port>" or "nothi
 
 PR · mode · outcome (`merged <sha>` / `queued on green` / `pending` / `prepared` /
 `stopped: <reason>`) · commits pushed · conflicts (one line each) · tests · CI · rides along
-(migrations, deploy, docs) · your worktree path · **Cleanup:** line.
+(migrations, deploy, docs) · your worktree path and its branch name · **Cleanup:** line.
