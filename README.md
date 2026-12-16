@@ -64,7 +64,7 @@ and the main session checks it after each subagent. Nobody kills a process they 
 At L3 the main session (Opus, high effort) plans and reviews. It doesn't write the code itself.
 
 - **Agents** (Sonnet, medium effort): `implementer`, `code-reviewer`, `regression-tester`,
-  `docs-updater`. Haiku only does mechanical work such as searches, log reading and link checks.
+  `docs-updater`, `merger` (lands a PR in the background for `/merge-pr`). Haiku only does mechanical work such as searches, log reading and link checks.
   They share the limit of 5 with the helpers; each agent that edits runs in its own worktree, and
   no two agents edit the same files. `code-reviewer` and `regression-tester` can't use Claude
   Code's file-editing tools (`disallowedTools`), but they still have Bash, so their "change
@@ -109,10 +109,10 @@ skills:
 ```
 skills/
   np/ npp/ npa/          the lifecycle commands
-  merge-pr/              safe merges (conflicts, tests, stacked PRs, the L3 auto-merge rule)
+  merge-pr/              safe merges in the background (conflicts, tests, stacked PRs, L3 auto-merge)
   prove-bug/             no fix until the cause is proven with a failing test, then mutation-checked
   release/               end-to-end release that stops for an explicit go before production
-agents/                  implementer, code-reviewer, regression-tester, docs-updater
+agents/                  implementer, code-reviewer, regression-tester, docs-updater, merger
 templates/L2/ L3/        the files /np and /npp create
 templates/UPGRADES.md    numbered upgrade steps that /np update applies to older projects
 claude-md/
