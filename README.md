@@ -21,6 +21,7 @@ gets exactly the files and rules it needs, and projects only move **up** a level
 | `/npp` | **Promote** one level up (L1 → L2 → L3), after gate questions. Never goes down. |
 | `/npa` | **Archive.** An L1 brainstorm goes to `<projects root>/_ideas/`; an L2/L3 project is parked with a "where we stopped" note. Then the session archives itself: the state lives in files, not the chat. |
 | `/npa resume` | From **any** session: lists every parked project and unused idea, and picks one up. |
+| `/cp` | **Checkpoint.** Saves where the work stands to `STATE.md`, in any session, so you can clear or close it and carry on cheaply. See [Checkpoints and the break guard](#checkpoints-and-the-break-guard-every-level). |
 
 ### Promotion gates
 
@@ -58,6 +59,56 @@ spot-checked before anything depends on them. At most **5 subagents** run at onc
 reporting. Long-running processes are started only in ways the session can stop
 (`run_in_background`, `preview_start`), never detached. Every report ends with a *Cleanup* line,
 and the main session checks it after each subagent. Nobody kills a process they didn't start.
+
+## Checkpoints and the break guard (every level)
+
+`/cp` writes a short note (goal, done, next, decided, open) to `STATE.md` in the repository or
+worktree root, otherwise in the current folder. In a repository it makes git ignore the file. It
+refuses to overwrite a `STATE.md` that git tracks or that `/cp` didn't write. If a folder has its
+own handover rules, or is synced or shared with other people (who would overwrite each other's
+`STATE.md`), `/cp` uses that folder's handover file or asks.
+
+Two optional hooks in `hooks/session-state.js` go with it (the installer prints the
+`settings.json` snippet):
+
+- **Loader** (`SessionStart`): after `/clear` and in a new session in the same folder, hands
+  `STATE.md` to Claude as a note to check, not as instructions. It loads only a file written by
+  `/cp` that git doesn't track, and cuts a very long one.
+- **Break guard** (`UserPromptSubmit`): after a long break in a big session the prompt cache has
+  expired, so the next message pays for the whole context again. The guard holds that message
+  **once** and tells you how old the checkpoint is: `/clear` and send it, or send it again to
+  continue where you are.
+
+**Checkpoint before the break, not after it:** once the cache has expired, `/cp` itself pays for
+the whole context. The cache lasts about an hour on a subscription and 5 minutes by default with an
+API key.
+
+The guard is set with environment variables, for example in the `env` block of
+`~/.claude/settings.json`:
+
+```json
+"env": {
+  "BREAK_GUARD_MINUTES": "60",
+  "BREAK_GUARD_TOKENS": "150000"
+}
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `BREAK_GUARD_MINUTES` | 60 | How long the break must be. With an API key, consider 5. |
+| `BREAK_GUARD_TOKENS` | 150000 | How big the context must be. |
+| `BREAK_GUARD_OFF` | not set | `1` switches the guard off. |
+
+The guard stays silent for:
+
+- commands such as `/clear` and `/cp`, and automated messages (anything starting with `/`, `<`,
+  `[` or `Another Claude session`, even if you typed it)
+- sessions that schedule their own loops or tasks, and a prompt the session has already answered
+- headless runs (`claude -p`), where nobody could send the message again
+- short breaks, small contexts and a session that was just compacted
+
+**Side tasks:** the global rules also tell Claude to sort unrelated work that comes up mid-task: do
+it now, hand the reading to a helper, propose a fresh session with a brief, or note it for later.
 
 ## L3: orchestration and PR risk categories
 
@@ -109,6 +160,7 @@ skills:
 ```
 skills/
   np/ npp/ npa/          the lifecycle commands
+  cp/                    checkpoint to STATE.md
   merge-pr/              safe merges in the background (conflicts, tests, stacked PRs, L3 auto-merge)
   prove-bug/             no fix until the cause is proven with a failing test, then mutation-checked
   release/               end-to-end release that stops for an explicit go before production
@@ -119,6 +171,7 @@ claude-md/
   global.CLAUDE.md       goes to ~/.claude/CLAUDE.md: levels, orchestration, PR categories, working rules
   projects-root.CLAUDE.md  goes to <projects root>/CLAUDE.md: layout per level, your environment
 hooks/bash-guard.js      optional PreToolUse hook that blocks in-place sed/heredoc edits and similar
+hooks/session-state.js   optional STATE.md loader and break guard; also used by /cp
 install.sh
 CLAUDE.md, docs/         this repo's own project docs (it is itself an L3 project); not installed
 ```
@@ -127,7 +180,8 @@ CLAUDE.md, docs/         this repo's own project docs (it is itself an L3 projec
 
 Requirements: Claude Code and bash. Linux and macOS have bash built in; on Windows, use
 [Git Bash](https://git-scm.com/downloads) (it comes with Git for Windows). L3 also needs `git` and
-the [GitHub CLI](https://cli.github.com/) (`gh auth login`). The optional hook needs Node.js.
+the [GitHub CLI](https://cli.github.com/) (`gh auth login`). The optional hooks need Node.js; `/cp`
+works without it, but then nothing loads `STATE.md` by itself.
 
 The argument is your **projects root**: the folder your L2/L3 projects will live in. It is
 created if it doesn't exist.
@@ -149,11 +203,12 @@ cd Claude-Code-Project-boost
 ```
 
 - The installer replaces `{{PROJECTS_ROOT}}` with your path, then copies skills, agents,
-  templates and the hook into `~/.claude`.
+  templates and the hooks into `~/.claude`.
 - It **never overwrites** existing files unless you pass `--force`, and it never overwrites a
   `CLAUDE.md`. If you already have one, the new rules land next to it as `CLAUDE.np-example.md`
   for you to merge by hand.
-- It prints the `settings.json` snippet for the optional hook rather than editing your settings.
+- It prints the `settings.json` snippet for the optional hooks rather than editing your settings.
+  Keep only the ones you want.
 
 Then:
 1. Fill in the *Environment* section of `<projects root>/CLAUDE.md` (OS, installed tools).
@@ -178,12 +233,13 @@ Then:
 ## Tests
 
 ```bash
-node hooks/bash-guard.test.js          # hook tests
+node hooks/bash-guard.test.js          # shell guard tests
+node hooks/session-state.test.js       # STATE.md loader and break guard tests (needs git)
 bash tests/install.test.sh             # installer against throwaway homes
 bash tests/scan-personal-data.sh       # personal-data scan of files, commit metadata and messages
 ```
 
-CI runs all three on Linux, macOS and Windows. To also scan for your own names, put one regex per
+CI runs all of them on Linux, macOS and Windows. To also scan for your own names, put one regex per
 line in a git-ignored `.personal-patterns` file in the repo root (`#` starts a comment); the scan
 uses it locally and never prints it.
 

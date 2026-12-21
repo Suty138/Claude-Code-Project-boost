@@ -1,6 +1,6 @@
 # Claude-Code-Project-boost — Plan
 
-Level 3 (Project) · Status: active · Last updated: 2026-11-30
+Level 3 (Project) · Status: active · Last updated: 2026-12-21
 
 History before level 3 (brainstorm, PoC question and findings) stays in the Decision Log's
 promotion rows; the PoC plan is kept as `docs/reviews/2026-11-30-poc-plan.md`.
@@ -54,6 +54,8 @@ Gate: CI green on all three OSes; `main` protected.
       (D18) — size M, Medium
 - [x] `/merge-pr` runs the update, tests and merge in a background subagent (D19) — size S, High
 - [x] merge-on-green starts CI on `main` after merging; template step 3 (D20) — size S, High
+- [x] `/cp` checkpoints, STATE.md loader and break guard hooks; template step 4 (D21) — size M,
+      High
 - [ ] Decide O1 and O3
 - [ ] `docs/guides/`: a short user guide for the commands, if the README gets too long — size S
 - [ ] Tag `v1.0` with `/release` after the owner's go
