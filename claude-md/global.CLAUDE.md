@@ -208,6 +208,41 @@ Every planned PR gets a category in its plan entry and in the agents' briefs:
 - Stop and ask before anything irreversible or outward-facing: deleting branches/files, history
   rewrites, DNS, hosting, mail records, sending anything.
 
+## Checkpoints (every session: chats, brainstorms, projects)
+
+- `STATE.md` in the current folder (repository or worktree root) holds where the work stands. Only
+  `/cp` writes it. If the optional hook is enabled, it loads the file after `/clear` and in a new
+  session in that folder; otherwise read it yourself when the user continues earlier work. Git
+  ignores it.
+- **A folder with its own handover rules, or one that other people also work in** (one `STATE.md`
+  would be overwritten by several users): use that folder's handover file, or ask. A folder synced
+  only between the owner's own devices is fine.
+- **Run `/cp` on your own, without asking,** when the owner signals a break or the end of the day,
+  and when a task is finished but others in this conversation are still open. Not after every
+  turn, and not in a short conversation with nothing to resume. Subagents never write it.
+- **Before the break, not after it:** once the prompt cache has expired (about an hour idle on a
+  subscription, 5 minutes by default with an API key), even `/cp` pays for the whole context again.
+  The optional break-guard hook then holds the first message once in big sessions.
+- When a task is done and the next one is unrelated, say in one line that `/clear` is a good idea now.
+- `STATE.md` is a note, not proof: check it against git and the files before acting on it.
+
+## Side tasks (every session)
+
+Something unrelated to the current task comes up, from the owner or noticed along the way. Its
+output would stay in this context and be paid for again on every later call, so sort it first and
+say the choice in one line:
+
+| Side task | Do |
+|---|---|
+| Up to ~3 tool calls | Do it here, now. |
+| Much reading, small answer | Read-only helper subagent (above). |
+| Real work (more than ~5 calls, or its own fix or PR), independent of this task | Propose a **fresh** session with a brief: goal, files, what done means. Never a fork: it copies the whole context. |
+| Not urgent | One line in the project's `docs/PLAN.md` (open items); without one, under *Parked* at the next `/cp`. |
+| Builds on what this session just found | Stay here; finish the current task first. |
+
+- In between: do it here if this session is still small, otherwise propose the fresh session.
+- The owner decides on a proposed session; "do it here" settles it. At most 3 sessions in parallel.
+
 ## Long runs
 
 - Long multi-stage work (releases, migrations, big content sweeps) writes a checkpoint after each
