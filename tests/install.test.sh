@@ -133,28 +133,30 @@ else
   if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
 fi
 
-# (g) the printed settings.json snippet is valid JSON and names only installed hooks
-name="(g) settings snippet parses and its hooks exist"
+# (g) the printed settings.json snippet is valid JSON, wires exactly these hooks, all installed
+name="(g) settings snippet wires exactly the installed hooks"
+want='PreToolUse :: Bash|PowerShell :: command :: node ~/.claude/hooks/bash-guard.js
+SessionStart :: startup|clear :: command :: node ~/.claude/hooks/session-state.js load
+UserPromptSubmit :: - :: command :: node ~/.claude/hooks/session-state.js guard'
 fresh
 if ! run_install "$ROOT_T"; then
   fail "$name" "exit code non-zero"
 else
   msg=""
   snippet="$(awk '/^  "hooks": \{/ { p = 1 } p { print } p && /^  \}/ { exit }' "$BASE/out")"
-  if ! names="$(printf '{\n%s\n}\n' "$snippet" | node -e '
+  if ! got="$(printf '{\n%s\n}\n' "$snippet" | node -e '
     const s = JSON.parse(require("fs").readFileSync(0, "utf8"));
-    for (const groups of Object.values(s.hooks))
+    const lines = [];
+    for (const [event, groups] of Object.entries(s.hooks))
       for (const g of groups)
-        for (const h of g.hooks) {
-          const m = h.command.match(/~\/\.claude\/hooks\/(\S+\.js)/);
-          if (m) console.log(m[1]);
-        }
+        for (const h of g.hooks) lines.push([event, g.matcher || "-", h.type, h.command].join(" :: "));
+    console.log(lines.sort().join("\n"));
   ' 2>"$BASE/err")"; then
     msg="$msg snippet is not valid: $(grep -m 1 Error "$BASE/err");"
-  elif [ -z "$names" ]; then
-    msg="$msg snippet names no hook file;"
   else
-    for f in $(printf '%s\n' "$names" | tr -d '\r'); do
+    got="$(printf '%s' "$got" | tr -d '\r')"
+    [ "$got" = "$want" ] || msg="$msg unexpected hooks: $(printf '%s' "$got" | tr '\n' ';')"
+    for f in $(printf '%s\n' "$got" | sed -n 's|.*~/\.claude/hooks/\([^ ]*\.js\).*|\1|p'); do
       [ -f "$HOME_T/.claude/hooks/$f" ] || msg="$msg snippet names missing hooks/$f;"
     done
   fi
