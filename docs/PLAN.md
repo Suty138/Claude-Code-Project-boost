@@ -40,11 +40,11 @@ Each phase ends with a gate; the next starts only when the gate is passed.
       no `{{PROJECTS_ROOT}}` is left and no personal data pattern is in the tree — size M, **High**
       (CI config). Also closes the open macOS install test. First green on all three: 2026-12-09
       (PR #3; macOS needed a re-run because no runner picked up the first attempt).
-- [ ] Owner: protect `main` on GitHub (PRs only, CI required) — after CI exists
+- [x] Owner: protect `main` on GitHub (PRs only, CI required) — done 2026-12-21 (D22)
 - [x] Riskiest assumption: the installer runs on macOS's bash 3.2 — answered yes: the install test
       and personal-data scan passed under `/bin/bash` 3.2 on the macOS CI job (2026-12-09)
 
-Gate: CI green on all three OSes; `main` protected.
+Gate: CI green on all three OSes; `main` protected. Passed 2026-12-21.
 
 ### Phase 1: First release
 

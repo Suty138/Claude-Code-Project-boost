@@ -86,14 +86,17 @@ docs/          this project's own docs (not installed)
   (`.github/workflows/ci.yml`) runs all three on Linux, macOS and Windows; on macOS the two bash
   scripts run with `/bin/bash` (3.2). CI first ran green on all three on 2026-12-09 (PR #3).
   A macOS job cancelled because no runner picked it up ("not acquired by Runner") is GitHub
-  capacity, not a test failure: re-run the failed job. Until the Phase 0 gate in `docs/PLAN.md`
-  is passed (`main` protected), every merge waits for the owner.
+  capacity, not a test failure: re-run the failed job.
+- `main` is protected by a GitHub ruleset (D22): changes only by PR, the CI job must be green on
+  all three OSes, no force-push or deletion, no bypass for anyone. Renaming the CI job or changing
+  its OS matrix changes the check names: update the ruleset with it, or every PR is blocked.
 - By hand: a skill change is tried in a real Claude Code session; an installer change on at least
   one other OS (Linux, Windows and macOS have been tested).
 
 ## Deployment
 
 - None. A release is a tag on `main` (`vX.Y`), made with `/release` after the owner's go.
+  A ruleset blocks moving or deleting `v*` tags: a bad release gets a new version.
 
 ## Notes for Claude
 
