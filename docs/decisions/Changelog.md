@@ -6,6 +6,7 @@ One dated row per change, newest first. Releases get a heading with their tag.
 
 | Date | Change | PR |
 |---|---|---|
+| 2026-12-21 | GitHub: `main` and `v*` tags protected by rulesets, secret scanning with push protection and private vulnerability reporting on; Phase 0 gate passed, docs updated (D21) | — |
 | 2026-12-21 | `merge-on-green` starts CI on `main` after merging (`gh workflow run`, `actions: write`); CI workflows created by `/np` get `workflow_dispatch:`; template step 3 (D20) | — |
 | 2026-12-15 | `/merge-pr` runs the update, tests and merge in the new background `merger` agent (modes `merge-go`, `merge-auto`, `prepare`; `--here` for the foreground); the go and judgment calls stay in the session (D19) | — |
 | 2026-12-14 | `/np update` and `Templates: N` stamp in project `CLAUDE.md`; new `templates/UPGRADES.md` with backfilled steps 1 (merge-on-green) and 2 (guides question); `/np status` shows the template version (D18) | — |
