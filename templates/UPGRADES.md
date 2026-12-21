@@ -68,3 +68,12 @@ updates `~/.claude`.
      is started).
 - **Already present if:** the project's merge-on-green file contains `gh workflow run` and the
   workflow named by `CI_WORKFLOW` has `workflow_dispatch`.
+
+## Step 4 — Keep STATE.md out of git (2026-12-21)
+
+- **Levels:** L3 · **Risk of the change in the project:** Low (no-runtime config)
+- **What changed:** `/cp` saves checkpoints to `STATE.md`. One saved before `git init` is not yet
+  ignored and would be committed.
+- **Do:** if `git ls-files -- ":(icase)STATE.md"` lists a file, stop and ask the owner. Otherwise
+  add the line `/STATE.md` to `.gitignore` (create the file if missing).
+- **Already present if:** `.gitignore` has the line `/STATE.md`.
