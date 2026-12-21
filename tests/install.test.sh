@@ -133,6 +133,34 @@ else
   if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
 fi
 
+# (g) the printed settings.json snippet is valid JSON and names only installed hooks
+name="(g) settings snippet parses and its hooks exist"
+fresh
+if ! run_install "$ROOT_T"; then
+  fail "$name" "exit code non-zero"
+else
+  msg=""
+  snippet="$(awk '/^  "hooks": \{/ { p = 1 } p { print } p && /^  \}/ { exit }' "$BASE/out")"
+  if ! names="$(printf '{\n%s\n}\n' "$snippet" | node -e '
+    const s = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    for (const groups of Object.values(s.hooks))
+      for (const g of groups)
+        for (const h of g.hooks) {
+          const m = h.command.match(/~\/\.claude\/hooks\/(\S+\.js)/);
+          if (m) console.log(m[1]);
+        }
+  ' 2>"$BASE/err")"; then
+    msg="$msg snippet is not valid: $(grep -m 1 Error "$BASE/err");"
+  elif [ -z "$names" ]; then
+    msg="$msg snippet names no hook file;"
+  else
+    for f in $(printf '%s\n' "$names" | tr -d '\r'); do
+      [ -f "$HOME_T/.claude/hooks/$f" ] || msg="$msg snippet names missing hooks/$f;"
+    done
+  fi
+  if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
+fi
+
 if [ "$failed" -ne 0 ]; then
   echo "install tests: $failed failed"
   exit 1

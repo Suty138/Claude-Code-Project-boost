@@ -61,12 +61,20 @@ cat <<EOF
 
 Done: $installed installed, $skipped skipped.
 
-Optional: enable the shell guard hook by adding this to $DEST/settings.json:
+Optional hooks for $DEST/settings.json: shell guard (PreToolUse), STATE.md loader
+(SessionStart) and break guard (UserPromptSubmit). Each one is optional: keep only those you want.
 
   "hooks": {
     "PreToolUse": [
       { "matcher": "Bash|PowerShell",
         "hooks": [ { "type": "command", "command": "node ~/.claude/hooks/bash-guard.js", "timeout": 10 } ] }
+    ],
+    "SessionStart": [
+      { "matcher": "startup|clear",
+        "hooks": [ { "type": "command", "command": "node ~/.claude/hooks/session-state.js load", "timeout": 10 } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "node ~/.claude/hooks/session-state.js guard", "timeout": 10 } ] }
     ]
   }
 
