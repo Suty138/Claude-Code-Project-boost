@@ -9,6 +9,9 @@
 # - A merge made with GITHUB_TOKEN does not start other workflows. If the project deploys on a
 #   push to `main`, its deploy workflow must also run on
 #   `workflow_run: { workflows: ["Merge on green"], types: [completed] }`.
+# - The CI workflow must have `workflow_dispatch:` in its `on:`. A merge made with GITHUB_TOKEN
+#   starts no push run on `main`; `workflow_dispatch` is the exception, so this workflow starts
+#   CI on `main` itself after merging.
 # - One-time setup: `gh label create merge-on-green --color 0e8a16`.
 name: Merge on green
 
@@ -24,7 +27,7 @@ permissions:
   pull-requests: write
   checks: read
   statuses: read
-  actions: read   # statusCheckRollup.workflowName reads the check's workflow run
+  actions: write  # read: statusCheckRollup.workflowName reads the check's workflow run; write: dispatch CI on main
 
 concurrency:
   group: merge-on-green-${{ github.event.pull_request.number || github.event.workflow_run.head_branch }}
@@ -59,6 +62,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
+          # Name of the CI workflow to start on main; must match `workflows:` above.
+          CI_WORKFLOW: CI
         run: |
           set -euo pipefail
           R="$GITHUB_REPOSITORY"
@@ -92,3 +97,10 @@ jobs:
           head=$(jq -r .headRefOid <<<"$info")
           gh pr merge "$PR" --repo "$R" --merge --match-head-commit "$head" --delete-branch
           echo "Merged PR #$PR at $head."
+
+          # A merge with GITHUB_TOKEN starts no push run, so start CI on main by hand.
+          if ! gh workflow run "$CI_WORKFLOW" --repo "$R" --ref main; then
+            echo "::error::PR #$PR is merged, but CI on main was not started. The \"$CI_WORKFLOW\" workflow needs \`workflow_dispatch:\` in its \`on:\` (and its name must match CI_WORKFLOW)."
+            exit 1
+          fi
+          echo "Started \"$CI_WORKFLOW\" on main."

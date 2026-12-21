@@ -53,3 +53,17 @@ updates `~/.claude`.
   add nothing.
 - **Already present if:** `docs/PLAN.md` Phase 0 mentions `docs/guides/`, or the Decision Log
   records that the owner already answered the guides question.
+
+## Step 3 — CI on main after merge-on-green (2026-12-21)
+
+- **Levels:** L3 · **Risk of the change in the project:** High (CI config)
+- **What changed:** a merge made with GITHUB_TOKEN starts no push run, so `main` was never tested
+  after a merge-on-green merge; the workflow now starts the CI workflow on `main` itself.
+- **Do:**
+  1. Update `.github/workflows/merge-on-green.yml` from
+     `~/.claude/templates/L3/.github/workflows/merge-on-green.yml`. If the project's file differs
+     from the step 1 template in more than this change, show the diff and ask first.
+  2. Add `workflow_dispatch:` to the `on:` of the CI workflow named in `workflows:`.
+  3. This is CI config (High): the project's PR waits for the owner's go.
+- **Already present if:** the project's merge-on-green file contains `gh workflow run` and its CI
+  workflow has `workflow_dispatch`.

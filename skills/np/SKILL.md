@@ -110,7 +110,9 @@ If that block says `UPGRADES.md missing`, don't guess M: say so and ask the owne
 3. Create the folder, copy `~/.claude/templates/L3/` (no `Release-Runbook.md` if it doesn't
    deploy), fill as in L2 (including `Templates: M`). Add a `.gitignore` for the stack and a CI workflow running the test
    command (stub if no code yet), with `name: CI` (the template's
-   `.github/workflows/merge-on-green.yml` listens for that name). Keep CI fast: cache
+   `.github/workflows/merge-on-green.yml` listens for that name) and `on:` containing
+   `pull_request`, `push` to `main` and `workflow_dispatch:` (merge-on-green starts CI on `main`
+   after its merge, because a GITHUB_TOKEN merge starts no push run). Keep CI fast: cache
    dependencies (e.g. `cache: npm` in `actions/setup-node`) and run only what the local suite
    cannot. If it deploys on a push to `main`, follow the deploy note at the top of
    `merge-on-green.yml`. Record each chosen guide as one unticked line in `docs/PLAN.md` Phase 0
