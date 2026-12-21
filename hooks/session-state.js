@@ -31,22 +31,35 @@ const MAX_CHARS = 9000; // hook output is capped at 10,000 characters
 const TAIL_BYTES = 4 * 1024 * 1024;
 
 function git(cwd, args) {
-  const r = spawnSync("git", args, { cwd, encoding: "utf8", timeout: 5000, windowsHide: true });
+  const env = { ...process.env, GIT_LITERAL_PATHSPECS: "0" }; // isTracked needs pathspec magic
+  const r = spawnSync("git", args, { cwd, env, encoding: "utf8", timeout: 5000, windowsHide: true });
   return r.status === 0 ? r.stdout.trim() : null;
 }
 
-// The repository or worktree root, otherwise the folder itself.
+// Is there a .git in this folder or above it?
+function hasDotGit(cwd) {
+  for (let d = path.resolve(cwd); ; d = path.dirname(d)) {
+    if (fs.existsSync(path.join(d, ".git"))) return true;
+    if (d === path.dirname(d)) return false;
+  }
+}
+
+// The repository or worktree root, otherwise the folder itself. broken: there is a repository,
+// but git cannot read it, so nobody knows whether STATE.md is tracked.
 function locate(cwd) {
   const top = git(cwd, ["rev-parse", "--show-toplevel"]);
   const root = path.resolve(top || cwd);
-  return { root, inGit: !!top, file: path.join(root, "STATE.md") };
+  return { root, inGit: !!top, broken: !top && hasDotGit(cwd), file: path.join(root, "STATE.md") };
 }
 
+// Any spelling counts (a tracked state.md is the same file on Windows and macOS), and so does a
+// failing git: only a successful, empty answer means untracked.
 function isTracked(loc) {
-  return loc.inGit && git(loc.root, ["ls-files", "--error-unmatch", "--", "STATE.md"]) !== null;
+  return loc.inGit && git(loc.root, ["ls-files", "--", ":(icase)STATE.md"]) !== "";
 }
 
 function readState(loc) {
+  if (loc.broken) return null;
   let text;
   try {
     text = fs.readFileSync(loc.file, "utf8").replace(/^\uFEFF/, "");
@@ -84,8 +97,8 @@ function load(input, now = Date.now()) {
   );
 }
 
-// The last main-conversation answer in the transcript: when it came and how much context it carried.
-function lastAnswer(transcript) {
+// The entries at the end of the transcript.
+function readTail(transcript) {
   const fd = fs.openSync(transcript, "r");
   let text;
   try {
@@ -97,29 +110,64 @@ function lastAnswer(transcript) {
   } finally {
     fs.closeSync(fd);
   }
-  const lines = text.split("\n");
-  for (let i = lines.length - 1; i >= 0; i--) {
-    let e;
+  const entries = [];
+  for (const line of text.split("\n")) {
     try {
-      e = JSON.parse(lines[i]);
+      const e = JSON.parse(line);
+      if (e) entries.push(e);
     } catch {
-      continue; // empty, or the cut-off first line
+      /* empty, or the cut-off first line */
     }
+  }
+  return entries;
+}
+
+// The last main-conversation answer: when it came and how much context it carried.
+function lastAnswer(entries) {
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i];
     if (e.isSidechain) continue;
     if (e.type === "system" && e.subtype === "compact_boundary") return null; // context is small again
     const u = e.type === "assistant" && e.message && e.message.usage;
     if (!u || e.message.model === "<synthetic>") continue;
     const tokens =
       (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
-    return { at: Date.parse(e.timestamp), tokens };
+    return { at: Date.parse(e.timestamp), tokens, index: i };
   }
   return null;
+}
+
+// Blocks the desktop app can put in front of a typed message.
+const WRAPPER = /^\s*<(system-reminder|artifact-view-context)\b[^>]*>[\s\S]*?<\/\1>/;
+
+function stripWrappers(text) {
+  let rest = text;
+  while (WRAPPER.test(rest)) rest = rest.replace(WRAPPER, "");
+  return rest.trim();
 }
 
 // Commands (/clear, /cp) and messages the app sends itself (a finished background task, another
 // session's report) must never be held: nobody would send those again.
 function isTyped(prompt) {
-  return !/^\s*(\/|<|Another Claude session)/.test(prompt);
+  return prompt !== "" && !/^(\/|<|\[|Another Claude session)/.test(prompt);
+}
+
+// Loop iterations and scheduled tasks arrive like typed prompts, with nothing to mark them. So
+// hold nothing in a session that schedules itself, or for a prompt it has already answered (a
+// schedule created before the tail). A missed hold costs tokens; a wrong one loses a message.
+function mayBeScheduled(entries, prompt, answered) {
+  return entries.some((e, i) => {
+    const content = !e.isSidechain && e.message && e.message.content;
+    if (!content) return false;
+    if (e.type === "assistant") {
+      return Array.isArray(content) && content.some((b) => b.type === "tool_use" && /^(ScheduleWakeup|CronCreate)$/.test(b.name));
+    }
+    if (e.type !== "user" || i > answered) return false;
+    const text = Array.isArray(content)
+      ? content.filter((b) => b.type === "text").map((b) => b.text).join("\n")
+      : String(content);
+    return stripWrappers(text) === prompt;
+  });
 }
 
 // A positive number from the environment, otherwise the default.
@@ -130,12 +178,16 @@ function limit(name, fallback) {
 
 function guard(input, now = Date.now(), markerDir = path.join(os.tmpdir(), "claude-break-guard")) {
   if (process.env.BREAK_GUARD_OFF === "1") return null;
-  if (!input.transcript_path || !isTyped(input.prompt || "")) return null;
+  if (process.env.CLAUDE_CODE_ENTRYPOINT === "sdk-cli") return null; // claude -p: nobody to send it again
+  const prompt = stripWrappers(input.prompt || "");
+  if (!input.transcript_path || !isTyped(prompt)) return null;
   if (!fs.existsSync(input.transcript_path)) return null;
-  const last = lastAnswer(input.transcript_path);
+  const entries = readTail(input.transcript_path);
+  const last = lastAnswer(entries);
   const breakMs = limit("BREAK_GUARD_MINUTES", BREAK_MINUTES) * 60000;
   const minTokens = limit("BREAK_GUARD_TOKENS", MIN_TOKENS);
   if (!last || !(now - last.at > breakMs) || last.tokens < minTokens) return null;
+  if (mayBeScheduled(entries, prompt, last.index)) return null;
 
   // One hold per break: the marker holds the time of the answer the break started from.
   const marker = path.join(markerDir, String(input.session_id).replace(/[^\w-]/g, "_"));
@@ -148,12 +200,16 @@ function guard(input, now = Date.now(), markerDir = path.join(os.tmpdir(), "clau
   fs.writeFileSync(marker, String(last.at)); // before holding: if this fails, nothing is held
 
   const state = readState(locate(input.cwd || process.cwd()));
-  const saved = state
-    ? `STATE.md was saved ${duration(now - state.mtime)} ago, ` +
-      (state.mtime >= last.at - 10 * 60000
-        ? "at the end of this work: /clear is safe."
-        : "before the last answer: newer work is not in it.")
-    : "There is no STATE.md here: /clear would lose the thread.";
+  let saved = "There is no STATE.md here: /clear would lose the thread.";
+  if (state) {
+    // The file time cannot prove whose work it is, so the heading is shown for the user to judge.
+    const heading = /^# +(.+)$/m.exec(state.text);
+    const name = heading ? ` ("${heading[1].slice(0, 80)}")` : "";
+    let verdict = "before the last answer: newer work is not in it.";
+    if (state.mtime > last.at) verdict = "after the last answer here, so probably by another session.";
+    else if (state.mtime >= last.at - 2 * 60000) verdict = "just before the last answer, so it should cover this work.";
+    saved = `STATE.md${name} was saved ${duration(now - state.mtime)} ago, ${verdict}`;
+  }
   return {
     decision: "block",
     reason:
@@ -167,7 +223,12 @@ function guard(input, now = Date.now(), markerDir = path.join(os.tmpdir(), "clau
 // Where /cp writes. In a repository, STATE.md goes into .git/info/exclude (local, never committed).
 function preparePath(cwd) {
   const loc = locate(cwd);
-  if (isTracked(loc)) throw new Error(`${loc.file} is tracked by git: it belongs to the project, not to /cp.`);
+  if (loc.broken) {
+    throw new Error(`git cannot read the repository at ${loc.root}, so STATE.md cannot be checked: nothing written.`);
+  }
+  if (isTracked(loc)) {
+    throw new Error(`${loc.file} is tracked by git, or git could not say: it belongs to the project, not to /cp.`);
+  }
   if (fs.existsSync(loc.file) && !readState(loc)) {
     throw new Error(`${loc.file} exists but was not written by /cp.`);
   }

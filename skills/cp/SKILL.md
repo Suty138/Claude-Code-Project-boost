@@ -23,8 +23,8 @@ node ~/.claude/hooks/session-state.js path
 ```
 
 It prints the full path of `STATE.md` (repository or worktree root, otherwise the current folder)
-and makes git ignore it. If it stops with an error, a `STATE.md` that isn't ours is there: tell the
-user and don't overwrite it.
+and makes git ignore it. If the script itself stops with an error (a `STATE.md` that isn't ours, a
+repository git cannot read, …), tell the user the printed error and write nothing.
 
 **Hook file not installed, or no Node:** write `STATE.md` to the repository or worktree root,
 otherwise the current folder. Don't overwrite one that git tracks or that doesn't start with the
