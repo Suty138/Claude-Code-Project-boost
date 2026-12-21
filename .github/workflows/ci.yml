@@ -29,7 +29,9 @@ jobs:
           node-version: 20
 
       - name: Hook tests
-        run: node hooks/bash-guard.test.js
+        run: |
+          node hooks/bash-guard.test.js
+          node hooks/session-state.test.js
 
       - name: "Install test (macOS: system bash 3.2)"
         if: runner.os == 'macOS'
