@@ -12,21 +12,23 @@ Scope, decisions and timeline: `docs/PLAN.md`. Which doc covers what: `docs/READ
 
 ## What this is
 
-Tool — a level-based project workflow for Claude Code (`/np`, `/npp`, `/npa`, L2/L3 templates,
-L3 agents, PR risk categories), packaged with an installer so other Claude Code users can use it.
+Tool — a level-based project workflow for Claude Code (`/np`, `/npp`, `/npa`, `/cp`, L2/L3
+templates, L3 agents, PR risk categories), packaged with an installer so other Claude Code users can use it.
 For Claude Code users on Linux, macOS and Windows. **The repo is public**: anything committed is
 published, which makes leaking personal data the highest risk.
 
 ## Stack
 
 - bash installer (`install.sh`; Linux, macOS, Git Bash on Windows), Markdown skills, agents,
-  templates and example CLAUDE.md files, a Node.js PreToolUse hook. No build, no hosting:
-  users clone the public GitHub repo. A release is a tagged version.
+  templates and example CLAUDE.md files, optional Node.js hooks (shell guard, STATE.md loader,
+  break guard). No build, no hosting: users clone the public GitHub repo. A release is a tagged
+  version.
 
 ## Commands
 
 ```bash
 node hooks/bash-guard.test.js                       # hook tests; must be green before pushing
+node hooks/session-state.test.js                    # loader and break guard tests; same rule
 bash tests/install.test.sh                          # install tests against throwaway homes
 bash tests/scan-personal-data.sh                    # personal-data scan: tracked files, commit metadata and messages
 HOME="$(mktemp -d)" ./install.sh "$(mktemp -d)/P"   # manual install dry run into a throwaway home
@@ -44,11 +46,11 @@ because the file is not in the repo.
 ## Layout
 
 ```
-skills/        /np /npp /npa, merge-pr, prove-bug, release
+skills/        /np /npp /npa /cp, merge-pr, prove-bug, release
 agents/        implementer, code-reviewer, regression-tester, docs-updater, merger
 templates/     L2/ and L3/ files the skills create; UPGRADES.md (numbered steps for /np update)
 claude-md/     global.CLAUDE.md -> ~/.claude/CLAUDE.md; projects-root.CLAUDE.md -> <projects root>/CLAUDE.md
-hooks/         bash-guard.js + its tests
+hooks/         bash-guard.js, session-state.js (loader, break guard, /cp path) + their tests
 install.sh     fills {{PROJECTS_ROOT}}, copies into ~/.claude
 docs/          this project's own docs (not installed)
 ```

@@ -108,7 +108,9 @@ If that block says `UPGRADES.md missing`, don't guess M: say so and ask the owne
      Monetization (free or paid; how and what to charge) · Tech stack (language, framework,
      architecture, hosting, licensing).
 3. Create the folder, copy `~/.claude/templates/L3/` (no `Release-Runbook.md` if it doesn't
-   deploy), fill as in L2 (including `Templates: M`). Add a `.gitignore` for the stack and a CI workflow running the test
+   deploy), fill as in L2 (including `Templates: M`). Add a `.gitignore` for the stack that includes
+   `/STATE.md` (the `/cp` checkpoint, never committed; a `.gitignore` already there gets the line
+   appended), before the first commit, and a CI workflow running the test
    command (stub if no code yet), with `name: CI` (the template's
    `.github/workflows/merge-on-green.yml` listens for that name) and `on:` containing
    `pull_request`, `push` to `main` and `workflow_dispatch:` (merge-on-green starts CI on `main`
