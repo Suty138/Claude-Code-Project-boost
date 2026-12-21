@@ -12,9 +12,10 @@ to write it: the checkpoint should cost one or two calls.
 ## 1. Get the path
 
 **Check first where handovers go.** If the folder's own instructions (`CLAUDE.md`, `AGENTS.md` or
-similar) already define that, follow those and don't write `STATE.md`. The same for a folder synced
-or shared with other people, where several users would overwrite one `STATE.md`: use that folder's
-handover file, or ask. In step 3, name the file you wrote instead.
+similar) already define that, follow those and don't write `STATE.md`. The same for a folder that
+other people also work in, where several users would overwrite one `STATE.md`: use that folder's
+handover file, or ask. A folder synced only between the user's own devices is fine. In step 3, name
+the file you wrote instead.
 
 Otherwise:
 

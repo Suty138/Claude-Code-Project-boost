@@ -214,8 +214,9 @@ Every planned PR gets a category in its plan entry and in the agents' briefs:
   `/cp` writes it. If the optional hook is enabled, it loads the file after `/clear` and in a new
   session in that folder; otherwise read it yourself when the user continues earlier work. Git
   ignores it.
-- **A folder with its own handover rules, or one synced or shared with other people** (one
-  `STATE.md` would be overwritten by several users): use that folder's handover file, or ask.
+- **A folder with its own handover rules, or one that other people also work in** (one `STATE.md`
+  would be overwritten by several users): use that folder's handover file, or ask. A folder synced
+  only between the owner's own devices is fine.
 - **Run `/cp` on your own, without asking,** when the owner signals a break or the end of the day,
   and when a task is finished but others in this conversation are still open. Not after every
   turn, and not in a short conversation with nothing to resume. Subagents never write it.

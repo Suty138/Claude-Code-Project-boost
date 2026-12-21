@@ -65,7 +65,7 @@ and the main session checks it after each subagent. Nobody kills a process they 
 `/cp` writes a short note (goal, done, next, decided, open) to `STATE.md` in the repository or
 worktree root, otherwise in the current folder. In a repository it makes git ignore the file. It
 refuses to overwrite a `STATE.md` that git tracks or that `/cp` didn't write. If a folder has its
-own handover rules, or is synced or shared with other people (who would overwrite each other's
+own handover rules, or other people also work in it (you would overwrite each other's
 `STATE.md`), `/cp` uses that folder's handover file or asks.
 
 Two optional hooks in `hooks/session-state.js` go with it (the installer prints the
