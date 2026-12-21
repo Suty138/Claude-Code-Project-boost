@@ -53,6 +53,7 @@ Gate: CI green on all three OSes; `main` protected.
 - [x] `/np update` and per-project template versions (`Templates: N`, `templates/UPGRADES.md`)
       (D18) — size M, Medium
 - [x] `/merge-pr` runs the update, tests and merge in a background subagent (D19) — size S, High
+- [x] merge-on-green starts CI on `main` after merging; template step 3 (D20) — size S, High
 - [ ] Decide O1 and O3
 - [ ] `docs/guides/`: a short user guide for the commands, if the README gets too long — size S
 - [ ] Tag `v1.0` with `/release` after the owner's go
