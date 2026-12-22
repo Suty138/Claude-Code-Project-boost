@@ -10,8 +10,8 @@ Find the current level as `/np` does (the `Level:` line in `CLAUDE.md`; none in 
 own folder → L1). Rules: `~/.claude/CLAUDE.md` → *Project levels*. **Never overwrite an
 existing file.**
 
-**Speed:** use the context below instead of `ls`/`cat`/`find`; for L1 → L2 write the files from
-the inlined templates with `Write` (no reading them); ask the whole gate in **one**
+**Speed:** use the context below instead of running `ls`/`cat`/`find` to gather it again; read
+templates only when a step needs them; ask the whole gate in **one**
 `AskUserQuestion`, with suggested answers drawn from the conversation as options.
 
 - Working directory: !`pwd`
@@ -34,22 +34,12 @@ Gate:
 3. Type, audience, languages.
 4. Folder name.
 
-Then: create `{{PROJECTS_ROOT}}/<name>`, **copy the mockups and assets from the session
-folder in one `cp`** (list what was copied), write the three L2 files below with `Write` —
-including PLAN §2 *Where it came from* and Decision Log D1 *Promoted L1 → L2* — then
+Then: read `CLAUDE.md`, `docs/PLAN.md` and `docs/decisions/Decision-Log.md` under
+`~/.claude/templates/L2/` (all three in one go, in parallel; one missing → say so and ask, don't
+invent its content), create `{{PROJECTS_ROOT}}/<name>`, **copy the mockups and assets from the
+session folder in one `cp`** (list what was copied), write those three L2 files filled in with
+`Write` — including PLAN §2 *Where it came from* and Decision Log D1 *Promoted L1 → L2* — then
 `change_directory` there.
-
-<template path="CLAUDE.md">
-!`cat ~/.claude/templates/L2/CLAUDE.md`
-</template>
-
-<template path="docs/PLAN.md">
-!`cat ~/.claude/templates/L2/docs/PLAN.md`
-</template>
-
-<template path="docs/decisions/Decision-Log.md">
-!`cat ~/.claude/templates/L2/docs/decisions/Decision-Log.md`
-</template>
 
 ## L2 → L3
 
@@ -87,8 +77,8 @@ everything else, including the PoC as decided.
 ## Every promotion
 
 - Level line: `Level: N (…) · since <today> · Status: active`, and directly under it
-  `Templates: M` (M = the highest step number in `~/.claude/templates/UPGRADES.md`; read its
-  headings with !`grep '^## Step' ~/.claude/templates/UPGRADES.md 2>/dev/null || echo "UPGRADES.md missing: run install.sh --force; ask the owner, do not write a stamp"`).
-  If that says `UPGRADES.md missing`, don't guess M: say so, ask the owner and write no stamp.
+  `Templates: M` (M = the highest `## Step` number in `~/.claude/templates/UPGRADES.md`; look it
+  up there). If `UPGRADES.md` is missing, don't guess M: say so, tell the owner to run
+  `install.sh --force`, ask, and write no stamp.
 - Decision Log row: date, from → to, gate answers, what was carried over, what was left behind.
 - Report: files created / carried over / left behind, and the open `{{…}}` that matter most.
