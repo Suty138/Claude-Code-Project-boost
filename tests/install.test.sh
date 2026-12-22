@@ -163,6 +163,186 @@ else
   if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
 fi
 
+# Load-time commands of a skill (inline !`...` and ```! blocks) run while the skill loads. One that
+# reaches outside the current folder needs approval and aborts the skill, so none may.
+
+# load_commands FILE: prints every load-time command, one per line (blocks: one per block line).
+# As in Claude Code, an inline opener counts only at the start of a line or after whitespace. A
+# command may wrap over lines; its lines are joined. One that never closes is printed as
+# "never closed: ...".
+load_commands() {
+  awk '
+    function emit(c) { if (c ~ /[^[:space:]]/) print c }
+    # inline commands in s; prev is the character before s, empty at the start of a line
+    function scan(s, prev,    i, j, before) {
+      while ((i = index(s, "!`")) > 0) {
+        before = i > 1 ? substr(s, i - 1, 1) : prev
+        s = substr(s, i + 2)
+        # not an opener: skip it, so it cannot swallow the next one
+        if (before != "" && before !~ /[[:space:]]/) { prev = "`"; continue }
+        j = index(s, "`")
+        if (j == 0) { wrapped = 1; buf = s; return }
+        emit(substr(s, 1, j - 1))
+        s = substr(s, j + 1)
+        prev = "`"
+      }
+    }
+    { sub(/\r$/, "") }
+    block {
+      i = index($0, "```")
+      if (i) { emit(substr($0, 1, i - 1)); block = 0 } else emit($0)
+      next
+    }
+    index($0, "```!") {
+      if (wrapped) { emit(buf); wrapped = 0 }
+      s = substr($0, index($0, "```!") + 4)
+      j = index(s, "```")
+      if (j) emit(substr(s, 1, j - 1)); else { emit(s); block = 1 }
+      next
+    }
+    wrapped {
+      j = index($0, "`")
+      if (j == 0) { buf = buf " " $0; next }
+      emit(buf " " substr($0, 1, j - 1))
+      wrapped = 0
+      scan(substr($0, j + 1), "`")
+      next
+    }
+    { scan($0, "") }
+    END { if (wrapped) print "never closed: " buf }
+  ' "$1"
+}
+
+# reaching_out FILE: prints "rule :: command" for every load-time command that leaves the folder.
+# One awk for all deny rules: a process per rule and command is very slow on Windows.
+# In the absolute-path rule, \042 and \047 are the double and single quote.
+# Fails if either awk fails (pipefail, in a subshell). "next" stays out of deny: BSD awk rejects it
+# inside a function.
+reaching_out() (
+  set -o pipefail
+  load_commands "$1" | awk '
+    function deny(rule) { print rule " :: " $0 }
+    {
+      c = " " $0 " "
+      gsub(/\/dev\/null[^[:alnum:]_.\/-]/, " ", c)   # /dev/null is allowed
+    }
+    /^never closed: / { deny("unterminated"); next }
+    c ~ /~/ { deny("tilde"); next }
+    c ~ /[$][{]?HOME/ { deny("HOME"); next }
+    c ~ /[{][{]PROJECTS_ROOT[}][}]/ { deny("projects root"); next }
+    c ~ /[.][.]/ { deny("parent folder"); next }
+    c ~ /(^|[^[:alnum:]_.-])cd([^[:alnum:]_.-]|$)/ { deny("cd"); next }
+    c ~ /(^|[[:space:]\042\047=<>(;|&,{])\// { deny("absolute path"); next }
+    c ~ /(^|[^[:alnum:]])[A-Za-z]:[\/\\]/ { deny("drive path"); next }
+  '
+)
+
+# (h) no skill has a load-time command that reaches outside the current folder
+name="(h) load-time commands stay in the current folder"
+msg=""
+for f in "$REPO"/skills/*/SKILL.md; do
+  skill="$(basename "$(dirname "$f")")"
+  bad="$(reaching_out "$f")" || msg="$msg
+  skill $skill: the checker failed"
+  [ -z "$bad" ] || msg="$msg
+  skill $skill: $(printf '%s' "$bad" | tr '\n' ';')"
+done
+if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
+
+# (i) (h) is not vacuous: the load-time commands of these skills are found
+name="(i) load-time commands are found in np, npp, npa"
+msg=""
+for skill in np npp npa; do
+  count="$(load_commands "$REPO/skills/$skill/SKILL.md" | grep -c .)"
+  [ "$count" -gt 0 ] || msg="$msg none found in $skill;"
+done
+if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
+
+# (j) the checker rejects a bad sample of every deny rule, in both syntaxes
+name="(j) checker rejects commands that leave the folder"
+cat > "$BASE/bad" <<'EOF'
+cat ~/notes
+ls "$HOME"
+ls ${HOME}
+ls "{{PROJECTS_ROOT}}"
+cat ../notes
+cd sub && ls
+cat /etc/hosts
+ls "/srv"
+git --git-dir=/srv/repo status
+cat /dev/nullx
+cat C:/notes
+type d:\notes
+EOF
+# inline: each one second on its line, after a good command
+while IFS= read -r bad; do
+  printf -- '- a: !`pwd` - b: !`%s`\n' "$bad"
+done < "$BASE/bad" > "$BASE/inline.md"
+# fenced block, indented as in a list item
+{ printf '   ```!\n   pwd\n'; sed 's/^/   /' "$BASE/bad"; printf '   ```\n'; } > "$BASE/block.md"
+nl='
+'
+inline="$nl$(reaching_out "$BASE/inline.md")$nl"
+block="$nl$(reaching_out "$BASE/block.md")$nl"
+msg=""
+while IFS= read -r bad; do
+  case "$inline" in
+    *" :: $bad$nl"*) ;;
+    *) msg="$msg inline accepted: $bad;" ;;
+  esac
+  case "$block" in
+    *" ::    $bad$nl"*) ;;
+    *) msg="$msg block accepted: $bad;" ;;
+  esac
+done < "$BASE/bad"
+# inline commands wrapped over lines: the outside path on the second line, then on the first;
+# the last opener never closes
+cat > "$BASE/wrapped.md" <<'EOF'
+- c: !`pwd &&
+cat /etc/second`
+- d: !`cat /etc/first &&
+pwd` then !`cat /etc/after`
+The `!` marker: !`cat /etc/x`
+- f: the `!` marker: !`cat /etc/before &&
+pwd` and the `!` marker: !`cat /etc/behind`
+- e: !`pwd
+never closed
+EOF
+wrapped="$nl$(reaching_out "$BASE/wrapped.md")$nl"
+for want in 'absolute path :: pwd && cat /etc/second' 'absolute path :: cat /etc/first && pwd' \
+  'absolute path :: cat /etc/after' 'absolute path :: cat /etc/x' \
+  'absolute path :: cat /etc/before && pwd' 'absolute path :: cat /etc/behind' \
+  'unterminated :: never closed: pwd never closed'; do
+  case "$wrapped" in
+    *"$nl$want$nl"*) ;;
+    *) msg="$msg wrapped not reported: $want;" ;;
+  esac
+done
+if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
+
+# (k) the checker accepts the in-folder checks, in both syntaxes
+name="(k) checker accepts in-folder checks"
+cat > "$BASE/good" <<'EOF'
+pwd
+grep -m1 '^Level:' CLAUDE.md 2>/dev/null || echo "none"
+grep -m1 '^Templates:' CLAUDE.md 2>/dev/null || echo "none"
+git rev-parse --is-inside-work-tree 2>/dev/null || echo "no git"
+ls -A 2>/dev/null | head -15 | tr '\n' ' '; echo
+EOF
+while IFS= read -r good; do
+  printf -- '- x: !`%s`\n' "$good"
+done < "$BASE/good" > "$BASE/sample.md"
+{ printf '```!\n'; cat "$BASE/good"; printf '```\n'; } >> "$BASE/sample.md"
+# one more, wrapped over two lines
+printf -- '- y: !`git rev-parse --is-inside-work-tree 2>/dev/null ||\n  echo "no git"`\n' >> "$BASE/sample.md"
+msg=""
+want=$(( $(grep -c . "$BASE/good") * 2 + 1 ))
+count="$(load_commands "$BASE/sample.md" | grep -c .)"
+[ "$count" -eq "$want" ] || msg="$msg found $count of $want samples;"
+bad="$(reaching_out "$BASE/sample.md")"
+[ -z "$bad" ] || msg="$msg rejected: $(printf '%s' "$bad" | tr '\n' ';')"
+if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
+
 if [ "$failed" -ne 0 ]; then
   echo "install tests: $failed failed"
   exit 1

@@ -1,6 +1,6 @@
 # Claude-Code-Project-boost — Plan
 
-Level 3 (Project) · Status: active · Last updated: 2026-12-21
+Level 3 (Project) · Status: active · Last updated: 2026-12-22
 
 History before level 3 (brainstorm, PoC question and findings) stays in the Decision Log's
 promotion rows; the PoC plan is kept as `docs/reviews/2026-11-30-poc-plan.md`.
@@ -56,9 +56,11 @@ Gate: CI green on all three OSes; `main` protected. Passed 2026-12-21.
 - [x] merge-on-green starts CI on `main` after merging; template step 3 (D20) — size S, High
 - [x] `/cp` checkpoints, STATE.md loader and break guard hooks; template step 4 (D21) — size M,
       High
+- [x] Decide O1: skills read templates and lists when a step needs them, and load-time commands
+      stay inside the current folder (D23) — size S, Medium
 - [x] The loader names checkpoints from other worktrees when this folder has none (D24) — size S,
       High
-- [ ] Decide O1 and O3
+- [ ] Decide O3 (license)
 - [ ] `docs/guides/`: a short user guide for the commands, if the README gets too long — size S
 - [ ] Tag `v1.0` with `/release` after the owner's go
 
@@ -75,7 +77,6 @@ Gate: `v1.0` tagged; README install steps work as written on all three OSes.
 
 | # | Question | Options | Owner | Due |
 |---|---|---|---|---|
-| O1 | Keep the templates inlined in `/np` and `/npp`, or let Claude read them? (Inlined multi-line `` !`cat …` `` blocks turn into "run these commands first") | Inline / read | Owner | before v1.0 |
 | O3 | License | MIT (current) / other | Owner | before v1.0 |
 
 ## 7. Risks

@@ -226,9 +226,13 @@ Then:
 - **Commit identity:** at L3 the skill checks `git var GIT_AUTHOR_IDENT` before the first commit,
   and stops if it shows a real name or work email. For a pseudonymous setup, use your GitHub
   no-reply address (`<id>+<login>@users.noreply.github.com`).
-- **Load-time context:** `/np`, `/npp` and `/npa` use the skill `` !`command` `` syntax to collect
-  the folder, level and idea list before Claude reads them, which saves tool round trips. The
-  commands are bash.
+- **Load-time context:** `/np`, `/npp` and `/npa` use the skill `` !`command` `` syntax to run
+  checks on the current folder (such as its path and level line) while the skill loads, which saves
+  tool round trips. The commands are bash and stay inside the current folder: according to the
+  [Claude Code skills docs](https://code.claude.com/docs/en/skills), outside auto mode a load-time
+  command that would need approval aborts the skill. Templates, upgrade steps and the lists of
+  ideas and parked projects live elsewhere, so Claude reads or lists them when a step needs them,
+  and Claude Code may ask you to approve that.
 - Projects that existed before you installed this have no level line. They are treated as L3 for
   the rules, but **never auto-merge** until they get an explicit `Level: 3` line.
 
@@ -237,7 +241,7 @@ Then:
 ```bash
 node hooks/bash-guard.test.js          # shell guard tests
 node hooks/session-state.test.js       # STATE.md loader and break guard tests (needs git)
-bash tests/install.test.sh             # installer against throwaway homes
+bash tests/install.test.sh             # installer against throwaway homes; skills' load-time commands
 bash tests/scan-personal-data.sh       # personal-data scan of files, commit metadata and messages
 ```
 

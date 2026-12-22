@@ -11,12 +11,10 @@ model: sonnet
 archived or deleted; `/npa resume` in any new session finds the work again. Never tell the owner
 to resume "here" or in this session.
 
-Use the context below instead of running `ls`/`grep`/`cat` to find it again.
+Use the context below instead of running `ls`/`grep`/`cat` to gather it again.
 
 - Working directory: !`pwd`
 - Level line here: !`grep -m1 '^Level:' CLAUDE.md 2>/dev/null || echo "none"`
-- Parked projects: !`cd "{{PROJECTS_ROOT}}" && { grep -l -m1 'Status: parked' */CLAUDE.md */*/CLAUDE.md 2>/dev/null | while IFS= read -r f; do echo "  - $(dirname "$f"): $(grep -m1 '^Level:' "$f")"; done; echo "  (end)"; }`
-- Archived ideas (newest first): !`cd "{{PROJECTS_ROOT}}/_ideas" 2>/dev/null && for d in $(ls -t); do u=$(grep -m1 '^Used for' "$d/IDEA.md" 2>/dev/null); echo "  - $d: $(head -1 "$d/IDEA.md" 2>/dev/null) ${u:+[$u]}"; done; echo "  (end)"`
 
 Argument `resume` → **Resume**. Otherwise archive or park by the level here (no level line in the
 session's own folder → L1).
@@ -61,7 +59,22 @@ Running `/npa` **is** the owner's standing OK to archive this session (their ins
 
 ## Resume
 
-1. From the context lists, one `AskUserQuestion`: every parked project plus the archived ideas not
+First gather both lists with the Bash tool (both calls at once).
+
+Parked projects:
+
+```bash
+( cd "{{PROJECTS_ROOT}}" && { grep -l -m1 'Status: parked' */CLAUDE.md */*/CLAUDE.md 2>/dev/null | while IFS= read -r f; do echo "  - $(dirname "$f"): $(grep -m1 '^Level:' "$f")"; done; echo "  (end)"; } )
+```
+
+Archived ideas, newest first (`[Used for …]` marks a used one; no entries means there are no
+ideas):
+
+```bash
+( cd "{{PROJECTS_ROOT}}/_ideas" 2>/dev/null && for d in $(ls -t); do u=$(grep -m1 '^Used for' "$d/IDEA.md" 2>/dev/null); echo "  - $d: $(head -1 "$d/IDEA.md" 2>/dev/null) ${u:+[$u]}"; done; echo "  (end)" )
+```
+
+1. From these lists, one `AskUserQuestion`: every parked project plus the archived ideas not
    yet used (newest first; at most 4 options, "Other" lets the owner name one further down).
    Nothing listed → say so and stop.
 2. **Parked project:** `change_directory` to its folder. Set `Status: active` in the level line
