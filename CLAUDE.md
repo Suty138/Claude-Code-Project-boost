@@ -21,7 +21,7 @@ published, which makes leaking personal data the highest risk.
 
 - bash installer (`install.sh`; Linux, macOS, Git Bash on Windows), Markdown skills, agents,
   templates and example CLAUDE.md files, optional Node.js hooks (shell guard, STATE.md loader,
-  break guard). No build, no hosting: users clone the public GitHub repo. A release is a tagged
+  break guard, idle checkpoint). No build, no hosting: users clone the public GitHub repo. A release is a tagged
   version.
 
 ## Commands
@@ -50,7 +50,7 @@ skills/        /np /npp /npa /cp, merge-pr, prove-bug, release
 agents/        implementer, code-reviewer, regression-tester, docs-updater, merger
 templates/     L2/ and L3/ files the skills create; UPGRADES.md (numbered steps for /np update)
 claude-md/     global.CLAUDE.md -> ~/.claude/CLAUDE.md; projects-root.CLAUDE.md -> <projects root>/CLAUDE.md
-hooks/         bash-guard.js, session-state.js (loader, break guard, /cp path) + their tests
+hooks/         bash-guard.js, session-state.js (loader, break guard, idle checkpoint, /cp path) + their tests
 install.sh     fills {{PROJECTS_ROOT}}, copies into ~/.claude
 docs/          this project's own docs (not installed)
 ```

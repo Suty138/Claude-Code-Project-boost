@@ -58,6 +58,10 @@ Gate: CI green on all three OSes; `main` protected. Passed 2026-12-21.
       High
 - [x] Decide O1: skills read templates and lists when a step needs them, and load-time commands
       stay inside the current folder (D23) — size S, Medium
+- [x] Optional idle checkpoint: run `/cp` in a big idle session while the cache is warm (D26) —
+      size M, High. Tried live 2026-12-22 with a 2-minute wait: the real `/cp` ran with a dev server
+      up, and `/clear` reported the old session's ID. Not tried live: `/clear` during a countdown
+      (cancelling was tested with the script alone), in-app `/resume`
 - [x] The loader names checkpoints from other worktrees when this folder has none (D24) — size S,
       High
 - [x] Decide O3: the license stays MIT (D25) — size S, Low

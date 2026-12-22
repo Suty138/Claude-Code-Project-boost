@@ -68,7 +68,7 @@ refuses to overwrite a `STATE.md` that git tracks or that `/cp` didn't write. If
 own handover rules, or other people also work in it (you would overwrite each other's
 `STATE.md`), `/cp` uses that folder's handover file or asks.
 
-Two optional hooks in `hooks/session-state.js` go with it (the installer prints the
+Four optional hooks in `hooks/session-state.js` go with it (the installer prints the
 `settings.json` snippet):
 
 - **Loader** (`SessionStart`): after `/clear` and in a new session in the same folder, hands
@@ -80,12 +80,19 @@ Two optional hooks in `hooks/session-state.js` go with it (the installer prints 
   expired, so the next message pays for the whole context again. The guard holds that message
   **once** and tells you how old the checkpoint is: `/clear` and send it, or send it again to
   continue where you are.
+- **Idle checkpoint** (`Stop` with `asyncRewake`, and `SessionEnd`): after a turn it counts down in
+  the background. When a big session has had no input for 50 minutes, it wakes Claude once to run
+  `/cp` and nothing else, while the cache is still warm. The `SessionEnd` hook cancels the countdown
+  when the session ends or is cleared, so **keep both hooks or neither**.
+
+The idle checkpoint and the break guard fit together: one saves the work before the cache expires,
+the other holds your first message afterwards so you can `/clear` and continue from that file.
 
 **Checkpoint before the break, not after it:** once the cache has expired, `/cp` itself pays for
 the whole context. The cache lasts about an hour on a subscription and 5 minutes by default with an
 API key.
 
-The guard is set with environment variables, for example in the `env` block of
+The guard and the idle checkpoint are set with environment variables, for example in the `env` block of
 `~/.claude/settings.json`:
 
 ```json
@@ -100,6 +107,9 @@ The guard is set with environment variables, for example in the `env` block of
 | `BREAK_GUARD_MINUTES` | 60 | How long the break must be. With an API key, consider 5. |
 | `BREAK_GUARD_TOKENS` | 150000 | How big the context must be. |
 | `BREAK_GUARD_OFF` | not set | `1` switches the guard off. |
+| `IDLE_CP_MINUTES` | 50 | How long without input before the checkpoint. Keep it inside the cache lifetime. |
+| `IDLE_CP_TOKENS` | 150000 | How big the context must be. |
+| `IDLE_CP_OFF` | not set | `1` switches the idle checkpoint off. |
 
 The guard stays silent for:
 
@@ -108,6 +118,26 @@ The guard stays silent for:
 - sessions that schedule their own loops or tasks, and a prompt the session has already answered
 - headless runs (`claude -p`), where nobody could send the message again
 - short breaks, small contexts and a session that was just compacted
+
+The idle checkpoint stays silent:
+
+- while a background task other than a shell command is still running, such as a subagent. Shell
+  tasks, such as a dev server, don't block it
+- in sessions with a loop or schedule pending
+- when the session is small or was just compacted, and in headless runs (`claude -p`)
+- after its own checkpoint turn, until another turn has ended
+- when you or Claude were active after the countdown started, or the session has ended
+- when `STATE.md` was saved within the two minutes before the last answer: it already covers the work
+- when the countdown ends far too late, for example because the computer slept
+
+Its limits:
+
+- The app has to stay open and the computer awake.
+- It doesn't start after a turn you interrupted.
+- In a permission mode that asks, `/cp` waits for your approval, possibly until the cache is gone.
+- A wait of 60 minutes or more never fires: the hook's `timeout` of 3600 seconds ends it first.
+- With an API key the cache lasts 5 minutes by default, so 50 minutes is too late. Set
+  `IDLE_CP_MINUTES` below 5, or leave these two hooks out.
 
 **Side tasks:** the global rules also tell Claude to sort unrelated work that comes up mid-task: do
 it now, hand the reading to a helper, propose a fresh session with a brief, or note it for later.
@@ -173,7 +203,7 @@ claude-md/
   global.CLAUDE.md       goes to ~/.claude/CLAUDE.md: levels, orchestration, PR categories, working rules
   projects-root.CLAUDE.md  goes to <projects root>/CLAUDE.md: layout per level, your environment
 hooks/bash-guard.js      optional PreToolUse hook that blocks in-place sed/heredoc edits and similar
-hooks/session-state.js   optional STATE.md loader and break guard; also used by /cp
+hooks/session-state.js   optional STATE.md loader, break guard and idle checkpoint; also used by /cp
 install.sh
 CLAUDE.md, docs/         this repo's own project docs (it is itself an L3 project); not installed
 ```
@@ -240,7 +270,7 @@ Then:
 
 ```bash
 node hooks/bash-guard.test.js          # shell guard tests
-node hooks/session-state.test.js       # STATE.md loader and break guard tests (needs git)
+node hooks/session-state.test.js       # loader, break guard and idle checkpoint tests (needs git)
 bash tests/install.test.sh             # installer against throwaway homes; skills' load-time commands
 bash tests/scan-personal-data.sh       # personal-data scan of files, commit metadata and messages
 ```

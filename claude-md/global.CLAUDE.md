@@ -220,6 +220,7 @@ Every planned PR gets a category in its plan entry and in the agents' briefs:
 - **Run `/cp` on your own, without asking,** when the owner signals a break or the end of the day,
   and when a task is finished but others in this conversation are still open. Not after every
   turn, and not in a short conversation with nothing to resume. Subagents never write it.
+  An optional idle hook may also trigger `/cp`; then do only that.
 - **Before the break, not after it:** once the prompt cache has expired (about an hour idle on a
   subscription, 5 minutes by default with an API key), even `/cp` pays for the whole context again.
   The optional break-guard hook then holds the first message once in big sessions.
