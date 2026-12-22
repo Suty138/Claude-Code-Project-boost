@@ -166,10 +166,27 @@ fi
 # Load-time commands of a skill (inline !`...` and ```! blocks) run while the skill loads. One that
 # reaches outside the current folder needs approval and aborts the skill, so none may.
 
-# load_commands FILE: prints every load-time command, one per line (blocks: one per block line)
+# load_commands FILE: prints every load-time command, one per line (blocks: one per block line).
+# An inline command may wrap over lines if its opener starts a line or follows whitespace; its
+# lines are joined. One that never closes is printed as "never closed: ...".
 load_commands() {
   awk '
     function emit(c) { if (c ~ /[^[:space:]]/) print c }
+    # inline commands in s; prev is the character before s, empty at the start of a line
+    function scan(s, prev,    i, j, before) {
+      while ((i = index(s, "!`")) > 0) {
+        before = i > 1 ? substr(s, i - 1, 1) : prev
+        s = substr(s, i + 2)
+        j = index(s, "`")
+        if (j == 0) {
+          if (before == "" || before ~ /[[:space:]]/) { wrapped = 1; buf = s }
+          return
+        }
+        emit(substr(s, 1, j - 1))
+        s = substr(s, j + 1)
+        prev = "`"
+      }
+    }
     { sub(/\r$/, "") }
     block {
       i = index($0, "```")
@@ -177,21 +194,22 @@ load_commands() {
       next
     }
     index($0, "```!") {
+      if (wrapped) { emit(buf); wrapped = 0 }
       s = substr($0, index($0, "```!") + 4)
       j = index(s, "```")
       if (j) emit(substr(s, 1, j - 1)); else { emit(s); block = 1 }
       next
     }
-    {
-      s = $0
-      while ((i = index(s, "!`")) > 0) {
-        s = substr(s, i + 2)
-        j = index(s, "`")
-        if (j == 0) break
-        emit(substr(s, 1, j - 1))
-        s = substr(s, j + 1)
-      }
+    wrapped {
+      j = index($0, "`")
+      if (j == 0) { buf = buf " " $0; next }
+      emit(buf " " substr($0, 1, j - 1))
+      wrapped = 0
+      scan(substr($0, j + 1), "`")
+      next
     }
+    { scan($0, "") }
+    END { if (wrapped) print "never closed: " buf }
   ' "$1"
 }
 
@@ -205,6 +223,7 @@ reaching_out() {
       c = " " $0 " "
       gsub(/\/dev\/null[^[:alnum:]_.\/-]/, " ", c)   # /dev/null is allowed
     }
+    /^never closed: / { deny("unterminated") }
     c ~ /~/ { deny("tilde") }
     c ~ /[$][{]?HOME/ { deny("HOME") }
     c ~ /[{][{]PROJECTS_ROOT[}][}]/ { deny("projects root") }
@@ -272,6 +291,24 @@ while IFS= read -r bad; do
     *) msg="$msg block accepted: $bad;" ;;
   esac
 done < "$BASE/bad"
+# inline commands wrapped over lines: the outside path on the second line, then on the first;
+# the last opener never closes
+cat > "$BASE/wrapped.md" <<'EOF'
+- c: !`pwd &&
+cat /etc/second`
+- d: !`cat /etc/first &&
+pwd` then !`cat /etc/after`
+- e: !`pwd
+never closed
+EOF
+wrapped="$nl$(reaching_out "$BASE/wrapped.md")$nl"
+for want in 'absolute path :: pwd && cat /etc/second' 'absolute path :: cat /etc/first && pwd' \
+  'absolute path :: cat /etc/after' 'unterminated :: never closed: pwd never closed'; do
+  case "$wrapped" in
+    *"$nl$want$nl"*) ;;
+    *) msg="$msg wrapped not reported: $want;" ;;
+  esac
+done
 if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
 
 # (k) the checker accepts the in-folder checks, in both syntaxes
@@ -287,8 +324,10 @@ while IFS= read -r good; do
   printf -- '- x: !`%s`\n' "$good"
 done < "$BASE/good" > "$BASE/sample.md"
 { printf '```!\n'; cat "$BASE/good"; printf '```\n'; } >> "$BASE/sample.md"
+# one more, wrapped over two lines
+printf -- '- y: !`git rev-parse --is-inside-work-tree 2>/dev/null ||\n  echo "no git"`\n' >> "$BASE/sample.md"
 msg=""
-want=$(( $(grep -c . "$BASE/good") * 2 ))
+want=$(( $(grep -c . "$BASE/good") * 2 + 1 ))
 count="$(load_commands "$BASE/sample.md" | grep -c .)"
 [ "$count" -eq "$want" ] || msg="$msg found $count of $want samples;"
 bad="$(reaching_out "$BASE/sample.md")"
