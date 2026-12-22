@@ -356,13 +356,14 @@ const tests = {
     withEnv({ IDLE_CP_MINUTES: "0.05" }, () => assert.strictEqual(stop().timer.pollMs, 300));
   },
   "idle: script wakes with exit 2, stderr only": () => {
-    withEnv({ IDLE_CP_MINUTES: "0.05" }, () => {
+    // 12 s: the timer stays silent when more than 15% late, and a busy machine can stall for a second.
+    withEnv({ IDLE_CP_MINUTES: "0.2" }, () => {
       const { input } = ask([answer(0.1, 200000)]);
       const started = Date.now();
       const r = spawn("idle", JSON.stringify(input));
       assert.deepStrictEqual([r.status, r.stdout], [2, ""]);
       assert.match(r.stderr,/^Automatic idle checkpoint[\s\S]*end the turn\.$/);
-      assert.ok(Date.now() - started >= 3000, "it waited");
+      assert.ok(Date.now() - started >= 12000, "it waited");
     });
   },
   "idle: script is silent on malformed input and when it cannot check": () => {
