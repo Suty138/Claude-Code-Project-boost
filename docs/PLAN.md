@@ -58,7 +58,7 @@ Gate: CI green on all three OSes; `main` protected. Passed 2026-12-21.
       High
 - [x] Decide O1: skills read templates and lists when a step needs them, and load-time commands
       stay inside the current folder (D23) — size S, Medium
-- [ ] Decide O3 (license)
+- [x] Decide O3: the license stays MIT (D25) — size S, Low
 - [ ] `docs/guides/`: a short user guide for the commands, if the README gets too long — size S
 - [ ] Tag `v1.0` with `/release` after the owner's go
 
@@ -73,9 +73,7 @@ Gate: `v1.0` tagged; README install steps work as written on all three OSes.
 
 ## 6. Open decisions
 
-| # | Question | Options | Owner | Due |
-|---|---|---|---|---|
-| O3 | License | MIT (current) / other | Owner | before v1.0 |
+None open. Settled ones are in the Decision Log.
 
 ## 7. Risks
 
