@@ -12,9 +12,9 @@ Rules per level: `~/.claude/CLAUDE.md` → *Project levels*. Templates: `~/.clau
 **Never overwrite an existing file.** `/np status` → say level and status and
 `templates <stamp> of <current>` (see *Template version*), stop. `/np update` → *Update* below.
 
-**Speed:** everything needed to start is gathered below at load time. Don't run `ls`, `cat` or
-`find` to rediscover it, don't read the global CLAUDE.md or the L2 templates, and ask everything
-in as few `AskUserQuestion` calls as possible.
+**Speed:** the checks on this folder are gathered below at load time. Don't run `ls`, `cat` or
+`find` to rediscover them, don't read the global CLAUDE.md, read templates only when a step needs
+them, and ask everything in as few `AskUserQuestion` calls as possible.
 
 ## Context (gathered when the skill loaded)
 
@@ -23,7 +23,6 @@ in as few `AskUserQuestion` calls as possible.
 - Templates line: !`grep -m1 '^Templates:' CLAUDE.md 2>/dev/null || echo "none"`
 - Git: !`git rev-parse --is-inside-work-tree 2>/dev/null || echo "no git"`
 - Files here: !`ls -A 2>/dev/null | head -15 | tr '\n' ' '; echo`
-- Archived ideas (newest first): !`cd "{{PROJECTS_ROOT}}/_ideas" 2>/dev/null && for d in $(ls -t | head -5); do echo "  - $d: $(head -1 "$d/IDEA.md" 2>/dev/null)"; done; echo "  (end)"`
 
 ## Current level
 
@@ -34,22 +33,27 @@ in as few `AskUserQuestion` calls as possible.
 
 ## Template version
 
-Upgrade steps, newest last. **Current version M = the highest step number.** A project's
-`Templates: N` line (directly under `Level:`; missing = 0) says which steps it has.
-New L2/L3 projects and `/npp` write `Templates: M` (the template's `{{N}}`).
+Upgrade steps are in `~/.claude/templates/UPGRADES.md`, newest last. **Current version M = the
+highest step number.** A project's `Templates: N` line (directly under `Level:`; missing = 0) says
+which steps it has. New L2/L3 projects and `/npp` write `Templates: M` (the template's `{{N}}`).
 
-<upgrades>
-!`cat ~/.claude/templates/UPGRADES.md 2>/dev/null || echo "UPGRADES.md missing: run install.sh --force; ask the owner, do not write a stamp"`
-</upgrades>
+Read that file when a step needs it: `/np status`, `/np update`, and writing the stamp for a new
+L2/L3 project.
 
-If that block says `UPGRADES.md missing`, don't guess M: say so and ask the owner. Don't write a
-`Templates:` line or run `/np update`.
+If `UPGRADES.md` is missing, don't guess M: say so, tell the owner to run `install.sh --force` and
+ask. Don't write a `Templates:` line or run `/np update`.
 
 ## Start
 
 1. **Fresh start?** From the context above: a level line, or files beyond the session's own
    setup → say so and offer `/npp` or `/np status` instead.
-2. **One `AskUserQuestion`** with:
+2. **Archived ideas** (not for `status` or `update`): run this with the Bash tool; it lists the
+   newest first, and no entries means there are no ideas.
+
+   ```bash
+   cd "{{PROJECTS_ROOT}}/_ideas" 2>/dev/null && for d in $(ls -t | head -5); do echo "  - $d: $(head -1 "$d/IDEA.md" 2>/dev/null)"; done; echo "  (end)"
+   ```
+3. **One `AskUserQuestion`** with:
    - **Level:** L1 Brainstorm (ideas and mockups; gone with the session) · L2 PoC (folder in
      `{{PROJECTS_ROOT}}`, plan + decision log, no git) · L3 Project (git, full docs, Opus plans and
      agents build).
@@ -73,21 +77,11 @@ If that block says `UPGRADES.md missing`, don't guess M: say so and ask the owne
    - **Type:** app / website / tool / document.
    - **Languages:** EN · DE + EN · NL + EN.
    - **PoC question** (what must it prove, and what evidence settles it): 2 suggested questions.
-3. Create `{{PROJECTS_ROOT}}/<name>` (exists → stop and ask; always quote the path) and
-   write the three files below with `Write` directly — fill `{{PROJECT_NAME}}`, dates, `{{N}}`
+3. Read `CLAUDE.md`, `docs/PLAN.md` and `docs/decisions/Decision-Log.md` under
+   `~/.claude/templates/L2/` (all three in one go, in parallel; one missing → say so and ask, don't
+   invent its content). Create `{{PROJECTS_ROOT}}/<name>` (exists → stop and ask; always quote the
+   path) and write the three files with `Write` — fill `{{PROJECT_NAME}}`, dates, `{{N}}`
    (= M, see *Template version*) and what the answers give; leave the rest as visible `{{…}}`. Never invent commands, hosts, prices or dates.
-
-   <template path="CLAUDE.md">
-   !`cat ~/.claude/templates/L2/CLAUDE.md`
-   </template>
-
-   <template path="docs/PLAN.md">
-   !`cat ~/.claude/templates/L2/docs/PLAN.md`
-   </template>
-
-   <template path="docs/decisions/Decision-Log.md">
-   !`cat ~/.claude/templates/L2/docs/decisions/Decision-Log.md`
-   </template>
 4. From an idea: copy its mockups and assets into the folder (`cp`, list what was copied), write
    PLAN §2 *Where it came from* and Decision Log D1 from its `IDEA.md`, and append
    `Used for <name> on <date>.` to that `IDEA.md`. Leave the idea folder in place.
@@ -136,8 +130,8 @@ Brings **this** project's template-derived files up to the current version M, ne
 the owner's content. Never touch `~/.claude` itself.
 
 1. **L1 or no project** → nothing to update, say so, stop. A `CLAUDE.md` without a Level line →
-   ask the owner for the level (as in *Current level*). Read `Templates: N` (missing
-   = 0). N = M → "up to date", stop.
+   ask the owner for the level (as in *Current level*). Read `UPGRADES.md` (see *Template
+   version*) and `Templates: N` (missing = 0). N = M → "up to date", stop.
 2. List the steps above N that apply to this level, with each step's risk category. Show them and
    ask in one `AskUserQuestion`: all, or pick which.
 3. Per chosen step, follow its *Do*; first check *Already present if* and skip (say so) when it
