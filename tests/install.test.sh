@@ -216,30 +216,34 @@ load_commands() {
 # reaching_out FILE: prints "rule :: command" for every load-time command that leaves the folder.
 # One awk for all deny rules: a process per rule and command is very slow on Windows.
 # In the absolute-path rule, \042 and \047 are the double and single quote.
-reaching_out() {
+# Fails if either awk fails (pipefail, in a subshell). "next" stays out of deny: BSD awk rejects it
+# inside a function.
+reaching_out() (
+  set -o pipefail
   load_commands "$1" | awk '
-    function deny(rule) { print rule " :: " $0; next }
+    function deny(rule) { print rule " :: " $0 }
     {
       c = " " $0 " "
       gsub(/\/dev\/null[^[:alnum:]_.\/-]/, " ", c)   # /dev/null is allowed
     }
-    /^never closed: / { deny("unterminated") }
-    c ~ /~/ { deny("tilde") }
-    c ~ /[$][{]?HOME/ { deny("HOME") }
-    c ~ /[{][{]PROJECTS_ROOT[}][}]/ { deny("projects root") }
-    c ~ /[.][.]/ { deny("parent folder") }
-    c ~ /(^|[^[:alnum:]_.-])cd([^[:alnum:]_.-]|$)/ { deny("cd") }
-    c ~ /(^|[[:space:]\042\047=<>(;|&,{])\// { deny("absolute path") }
-    c ~ /(^|[^[:alnum:]])[A-Za-z]:[\/\\]/ { deny("drive path") }
+    /^never closed: / { deny("unterminated"); next }
+    c ~ /~/ { deny("tilde"); next }
+    c ~ /[$][{]?HOME/ { deny("HOME"); next }
+    c ~ /[{][{]PROJECTS_ROOT[}][}]/ { deny("projects root"); next }
+    c ~ /[.][.]/ { deny("parent folder"); next }
+    c ~ /(^|[^[:alnum:]_.-])cd([^[:alnum:]_.-]|$)/ { deny("cd"); next }
+    c ~ /(^|[[:space:]\042\047=<>(;|&,{])\// { deny("absolute path"); next }
+    c ~ /(^|[^[:alnum:]])[A-Za-z]:[\/\\]/ { deny("drive path"); next }
   '
-}
+)
 
 # (h) no skill has a load-time command that reaches outside the current folder
 name="(h) load-time commands stay in the current folder"
 msg=""
 for f in "$REPO"/skills/*/SKILL.md; do
   skill="$(basename "$(dirname "$f")")"
-  bad="$(reaching_out "$f")"
+  bad="$(reaching_out "$f")" || msg="$msg
+  skill $skill: the checker failed"
   [ -z "$bad" ] || msg="$msg
   skill $skill: $(printf '%s' "$bad" | tr '\n' ';')"
 done
