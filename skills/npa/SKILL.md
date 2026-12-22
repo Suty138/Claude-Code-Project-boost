@@ -64,14 +64,14 @@ First gather both lists with the Bash tool (both calls at once).
 Parked projects:
 
 ```bash
-cd "{{PROJECTS_ROOT}}" && { grep -l -m1 'Status: parked' */CLAUDE.md */*/CLAUDE.md 2>/dev/null | while IFS= read -r f; do echo "  - $(dirname "$f"): $(grep -m1 '^Level:' "$f")"; done; echo "  (end)"; }
+( cd "{{PROJECTS_ROOT}}" && { grep -l -m1 'Status: parked' */CLAUDE.md */*/CLAUDE.md 2>/dev/null | while IFS= read -r f; do echo "  - $(dirname "$f"): $(grep -m1 '^Level:' "$f")"; done; echo "  (end)"; } )
 ```
 
 Archived ideas, newest first (`[Used for …]` marks a used one; no entries means there are no
 ideas):
 
 ```bash
-cd "{{PROJECTS_ROOT}}/_ideas" 2>/dev/null && for d in $(ls -t); do u=$(grep -m1 '^Used for' "$d/IDEA.md" 2>/dev/null); echo "  - $d: $(head -1 "$d/IDEA.md" 2>/dev/null) ${u:+[$u]}"; done; echo "  (end)"
+( cd "{{PROJECTS_ROOT}}/_ideas" 2>/dev/null && for d in $(ls -t); do u=$(grep -m1 '^Used for' "$d/IDEA.md" 2>/dev/null); echo "  - $d: $(head -1 "$d/IDEA.md" 2>/dev/null) ${u:+[$u]}"; done; echo "  (end)" )
 ```
 
 1. From these lists, one `AskUserQuestion`: every parked project plus the archived ideas not

@@ -51,7 +51,7 @@ ask. Don't write a `Templates:` line or run `/np update`.
    newest first, and no entries means there are no ideas.
 
    ```bash
-   cd "{{PROJECTS_ROOT}}/_ideas" 2>/dev/null && for d in $(ls -t | head -5); do echo "  - $d: $(head -1 "$d/IDEA.md" 2>/dev/null)"; done; echo "  (end)"
+   ( cd "{{PROJECTS_ROOT}}/_ideas" 2>/dev/null && for d in $(ls -t | head -5); do echo "  - $d: $(head -1 "$d/IDEA.md" 2>/dev/null)"; done; echo "  (end)" )
    ```
 3. **One `AskUserQuestion`** with:
    - **Level:** L1 Brainstorm (ideas and mockups; gone with the session) · L2 PoC (folder in
