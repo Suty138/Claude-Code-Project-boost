@@ -58,6 +58,8 @@ Gate: CI green on all three OSes; `main` protected. Passed 2026-12-21.
       High
 - [x] Decide O1: skills read templates and lists when a step needs them, and load-time commands
       stay inside the current folder (D23) — size S, Medium
+- [x] The loader names checkpoints from other worktrees when this folder has none (D24) — size S,
+      High
 - [ ] Decide O3 (license)
 - [ ] `docs/guides/`: a short user guide for the commands, if the README gets too long — size S
 - [ ] Tag `v1.0` with `/release` after the owner's go
