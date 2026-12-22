@@ -56,7 +56,7 @@ Gate: CI green on all three OSes; `main` protected. Passed 2026-12-21.
 - [x] merge-on-green starts CI on `main` after merging; template step 3 (D20) — size S, High
 - [x] `/cp` checkpoints, STATE.md loader and break guard hooks; template step 4 (D21) — size M,
       High
-- [x] The loader names checkpoints from other worktrees when this folder has none (D23) — size S,
+- [x] The loader names checkpoints from other worktrees when this folder has none (D24) — size S,
       High
 - [ ] Decide O1 and O3
 - [ ] `docs/guides/`: a short user guide for the commands, if the README gets too long — size S

@@ -6,7 +6,7 @@ One dated row per change, newest first. Releases get a heading with their tag.
 
 | Date | Change | PR |
 |---|---|---|
-| 2026-12-22 | Checkpoint loader: if a folder has no usable `STATE.md`, it names up to 3 checkpoints from the repository's other worktrees (title, age, branch, path only; `hooks/session-state.js`, D23) | — |
+| 2026-12-22 | Checkpoint loader: if a folder has no usable `STATE.md`, it names up to 3 checkpoints from the repository's other worktrees (title, age, branch, path only; `hooks/session-state.js`, D24) | — |
 | 2026-12-21 | GitHub: `main` and `v*` tags protected by rulesets, secret scanning with push protection and private vulnerability reporting on; Phase 0 gate passed, docs updated (D22) | — |
 | 2026-12-21 | New `/cp` checkpoint skill (`STATE.md`); optional hooks load it and hold the first message once after a long break (`hooks/session-state.js`); global rules gain *Checkpoints* and *Side tasks*; L3 setup ignores `STATE.md`, upgrade step 4 for older projects (D21) | — |
 | 2026-12-21 | `merge-on-green` starts CI on `main` after merging (`gh workflow run`, `actions: write`); CI workflows created by `/np` get `workflow_dispatch:`; template step 3 (D20) | — |
