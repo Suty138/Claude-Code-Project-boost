@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-// Checkpoint file (STATE.md) and break guard. Three modes:
+// Checkpoint file (STATE.md), break guard and idle checkpoint. Four modes:
 //
 //   load   SessionStart hook: after a start or /clear, hands STATE.md to the new session.
 //   guard  UserPromptSubmit hook: after a long break in a big session, holds the prompt ONCE,
 //          because the prompt cache has expired and the next call rewrites the whole context.
 //          Sending the prompt again goes through.
+//   idle   Stop hook with "asyncRewake": waits in the background and, when a big session has had
+//          no input for a while, wakes it once (exit 2) to run /cp while the cache is still warm.
+//          The hook's "timeout" must be longer than the wait, or the timer is killed first.
 //   path   used by the /cp skill: prints where STATE.md belongs and keeps git from committing it.
 //
 // STATE.md is only loaded if it starts with MARKER and git does not track it: a file that came
@@ -13,6 +16,8 @@
 // The hooks fail open (exit 0, no output): a broken guard must not stop work.
 // Switch the guard off with BREAK_GUARD_OFF=1.
 // Adjust it with BREAK_GUARD_MINUTES (length of the break) and BREAK_GUARD_TOKENS (context size).
+// Switch the idle checkpoint off with IDLE_CP_OFF=1; adjust it with IDLE_CP_MINUTES (time without
+// input) and IDLE_CP_TOKENS (context size). When in doubt it does not wake the session.
 // The main conversation's prompt cache lasts 1 hour on a subscription and 5 minutes by default
 // with an API key.
 
@@ -29,6 +34,12 @@ const BREAK_MINUTES = 60; // cache lifetime on a subscription; with an API key i
 const MIN_TOKENS = 150000;
 const MAX_CHARS = 9000; // hook output is capped at 10,000 characters
 const TAIL_BYTES = 4 * 1024 * 1024;
+const FRESH_MS = 2 * 60000; // STATE.md saved this long before the last answer still covers it
+const IDLE_MINUTES = 50; // leaves room inside the 1 hour cache lifetime
+const IDLE_LATE = 1.15; // later than this (the computer slept) the cache is gone
+const IDLE_POLL_MS = 30000;
+// Also how the checkpoint's own turn is recognised, so it must stay the same everywhere.
+const WAKE = "Automatic idle checkpoint (session-state.js)";
 
 function git(cwd, args) {
   const env = { ...process.env, GIT_LITERAL_PATHSPECS: "0" }; // isTracked needs pathspec magic
@@ -207,7 +218,7 @@ function guard(input, now = Date.now(), markerDir = path.join(os.tmpdir(), "clau
     const name = heading ? ` ("${heading[1].slice(0, 80)}")` : "";
     let verdict = "before the last answer: newer work is not in it.";
     if (state.mtime > last.at) verdict = "after the last answer here, so probably by another session.";
-    else if (state.mtime >= last.at - 2 * 60000) verdict = "just before the last answer, so it should cover this work.";
+    else if (state.mtime >= last.at - FRESH_MS) verdict = "just before the last answer, so it should cover this work.";
     saved = `STATE.md${name} was saved ${duration(now - state.mtime)} ago, ${verdict}`;
   }
   return {
@@ -218,6 +229,89 @@ function guard(input, now = Date.now(), markerDir = path.join(os.tmpdir(), "clau
       "- Fresh start (cheaper): /clear, then send your message.\n" +
       "- Continue here: send it again.",
   };
+}
+
+// Was the turn that just ended started by our own wake-up? The last user entry that somebody or
+// something sent decides: tool results do not count, and neither do the entries the app adds itself
+// (isMeta), such as the text of the /cp skill that the checkpoint turn loads.
+function isOwnTurn(entries) {
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i];
+    if (e.isSidechain || e.type !== "user" || !e.message) continue;
+    const content = e.message.content;
+    if (Array.isArray(content) && content.every((b) => b.type === "tool_result")) continue;
+    const text = Array.isArray(content) ? content.map((b) => b.text || "").join("\n") : String(content);
+    if (text.includes(WAKE)) return true;
+    if (!e.isMeta) return false;
+  }
+  return false;
+}
+
+// Called at every Stop. Makes this process the session's newest timer, so that older ones quit, and
+// returns it, or null if this stop should not start a countdown.
+function idleArm(input, now = Date.now(), dir = path.join(os.tmpdir(), "claude-idle-checkpoint")) {
+  if (process.env.IDLE_CP_OFF === "1") return null;
+  if (process.env.CLAUDE_CODE_ENTRYPOINT === "sdk-cli") return null; // claude -p: nobody to come back
+  if (!input.session_id) return null;
+  const file = path.join(dir, String(input.session_id).replace(/[^\w-]/g, "_"));
+  const token = `${process.pid} ${now} ${Math.random()}`;
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(file, token); // first: even a stop that does not arm ends the older countdown
+  if (!input.transcript_path || !fs.existsSync(input.transcript_path)) return null;
+  // Subagents and the like report back. A shell task may be a dev server that never ends; one that
+  // does end starts a new turn, and with it a new timer.
+  if ((input.background_tasks || []).some((t) => !t || t.type !== "shell")) return null;
+  if (isOwnTurn(readTail(input.transcript_path))) return null;
+  const waitMs = limit("IDLE_CP_MINUTES", IDLE_MINUTES) * 60000;
+  return { file, token, start: now, waitMs, pollMs: Math.min(IDLE_POLL_MS, waitMs / 10) };
+}
+
+// One look at the clock: "wait", null (quit silently) or the text that wakes the session.
+function idleCheck(timer, input, now = Date.now()) {
+  if (fs.readFileSync(timer.file, "utf8") !== timer.token) return null; // a newer stop took over
+  const elapsed = now - timer.start;
+  if (elapsed < timer.waitMs) return "wait";
+  if (elapsed > timer.waitMs * IDLE_LATE) return null;
+  const entries = readTail(input.transcript_path);
+  if (isOwnTurn(entries)) return null;
+  // A turn that is still running has not reached Stop, so its entries are the only sign of it.
+  const active = entries.some(
+    (e) => !e.isSidechain && (e.type === "user" || e.type === "assistant") && Date.parse(e.timestamp) > timer.start
+  );
+  if (active) return null;
+  const last = lastAnswer(entries);
+  if (!last || !last.at || !(last.tokens >= limit("IDLE_CP_TOKENS", MIN_TOKENS))) return null;
+  const state = readState(locate(input.cwd || process.cwd()));
+  if (state && state.mtime >= last.at - FRESH_MS) return null;
+  // Fixed text only: nothing from a file or the input may reach the session this way.
+  return (
+    `${WAKE}: ${Math.round(timer.waitMs / 60000)} minutes without input, nobody is at the keyboard. ` +
+    "Run the /cp skill now and do nothing else: do not continue the task, start nothing, ask nothing. " +
+    "Leave running background processes alone and name them in the checkpoint. " +
+    "If a question to the user was open, repeat it in one line at the end. Then end the turn."
+  );
+}
+
+function idle(input) {
+  const timer = idleArm(input);
+  if (!timer) return;
+  // Short sleeps against the wall clock: a sleeping computer stops a long timer, and a superseded
+  // one should not stay around.
+  const tick = () => {
+    try {
+      const out = idleCheck(timer, input);
+      if (out === "wait") {
+        const left = timer.start + timer.waitMs - Date.now();
+        setTimeout(tick, Math.max(10, Math.min(timer.pollMs, left)));
+      } else if (out) {
+        process.stderr.write(out);
+        process.exitCode = 2; // asyncRewake: exit 2 wakes the session with stderr
+      }
+    } catch {
+      /* fail open */
+    }
+  };
+  tick();
 }
 
 // Where /cp writes. In a repository, STATE.md goes into .git/info/exclude (local, never committed).
@@ -257,6 +351,7 @@ function main() {
   }
   try {
     const input = JSON.parse(fs.readFileSync(0, "utf8"));
+    if (mode === "idle") return idle(input);
     const out = mode === "load" ? load(input) : mode === "guard" ? guard(input) : null;
     if (out) process.stdout.write(typeof out === "string" ? out : JSON.stringify(out));
   } catch {
@@ -265,4 +360,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { MARKER, load, guard, preparePath, lastAnswer };
+module.exports = { MARKER, load, guard, idleArm, idleCheck, preparePath, lastAnswer };

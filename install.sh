@@ -62,7 +62,8 @@ cat <<EOF
 Done: $installed installed, $skipped skipped.
 
 Optional hooks for $DEST/settings.json: shell guard (PreToolUse), STATE.md loader
-(SessionStart) and break guard (UserPromptSubmit). Each one is optional: keep only those you want.
+(SessionStart), break guard (UserPromptSubmit) and idle checkpoint (Stop). Each one is optional:
+keep only those you want.
 
   "hooks": {
     "PreToolUse": [
@@ -75,6 +76,9 @@ Optional hooks for $DEST/settings.json: shell guard (PreToolUse), STATE.md loade
     ],
     "UserPromptSubmit": [
       { "hooks": [ { "type": "command", "command": "node ~/.claude/hooks/session-state.js guard", "timeout": 10 } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "node ~/.claude/hooks/session-state.js idle", "asyncRewake": true, "timeout": 3600 } ] }
     ]
   }
 
