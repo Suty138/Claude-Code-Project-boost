@@ -49,17 +49,66 @@ const save = (d, body = "Goal: X", minutesAgo = 5) => {
 };
 const commit = (d) =>
   run(d, "-c", "user.name=t", "-c", "user.email=t@users.noreply.github.com", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "x");
-const committed = () => {
-  const d = repo();
-  commit(d);
-  return d;
-};
 // A new worktree of main, on its own branch.
+const made = [];
 const tree = (main, branch, wt = path.join(tmp, `w ${++n}`)) => {
   run(main, "worktree", "add", "-q", "-b", branch, wt);
+  made.push(wt);
+  return wt;
+};
+// One repository for all worktree tests, because git is slow to set up: the main checkout on trunk
+// and the worktrees a to d. Each call removes every STATE.md, so no test sees another's.
+let shared;
+const fixture = () => {
+  if (!shared) {
+    const main = repo();
+    run(main, "symbolic-ref", "HEAD", "refs/heads/trunk");
+    commit(main);
+    made.push(main);
+    const [a, b, c, d] = ["a", "b", "c", "d"].map((name) => tree(main, `feature/${name}`));
+    shared = { main, a, b, c, d };
+  }
+  for (const folder of made) fs.rmSync(path.join(folder, "STATE.md"), { force: true });
+  return shared;
+};
+// A worktree whose STATE.md git tracks (staged is enough).
+const trackedTree = (main, branch, minutesAgo) => {
+  const wt = tree(main, branch);
+  save(wt, "# Tracked", minutesAgo);
+  run(wt, "add", "-f", "STATE.md");
   return wt;
 };
 const hint = (cwd, source = "startup") => load({ source, cwd }, NOW);
+// load with a stand-in for spawnSync; the module is loaded again to pick it up.
+const hintWith = (spawn, cwd) => {
+  const cp = require("child_process");
+  const real = cp.spawnSync;
+  const id = require.resolve("./session-state.js");
+  cp.spawnSync = (cmd, args, options) => spawn(args, options, () => real(cmd, args, options));
+  try {
+    delete require.cache[id];
+    return require(id).load({ source: "startup", cwd }, NOW);
+  } finally {
+    cp.spawnSync = real;
+    delete require.cache[id];
+  }
+};
+// A git that answers without running: it lists the folders as worktrees and calls every STATE.md in
+// them tracked. Returns the hint and the calls made.
+const counted = (folders) => {
+  const here = dir();
+  const calls = [];
+  const out = hintWith((args, { cwd }) => {
+    calls.push(`${args[0]} ${path.basename(cwd)}`);
+    const answers = {
+      "rev-parse": cwd,
+      worktree: [here, ...folders].map((f) => `worktree ${f}\nbranch refs/heads/x\n`).join("\n"),
+      "ls-files": "STATE.md",
+    };
+    return { status: 0, stdout: answers[args[0]] };
+  }, here);
+  return { out, calls, local: [`rev-parse ${path.basename(here)}`, `worktree ${path.basename(here)}`] };
+};
 const answer = (minutesAgo, tokens, extra = {}) => ({
   type: "assistant",
   timestamp: new Date(NOW - minutesAgo * MIN).toISOString(),
@@ -124,9 +173,7 @@ const tests = {
     assert.ok(out.length < 10000 && out.includes("[cut:"));
   },
   "worktrees: names a checkpoint elsewhere, without its content": () => {
-    const main = committed();
-    const a = tree(main, "feature/a");
-    const b = tree(main, "feature/b");
+    const { main, a, b } = fixture();
     save(a, "# Build X\nBODY-TEXT");
     for (const [cwd, source] of [[b, "startup"], [main, "clear"]]) {
       const out = hint(cwd, source);
@@ -140,10 +187,7 @@ const tests = {
     assert.match(text, /"Build X"/);
   },
   "worktrees: finds the main checkout's checkpoint, also from a subfolder": () => {
-    const main = committed();
-    const wt = tree(main, "side");
-    run(main, "symbolic-ref", "HEAD", "refs/heads/trunk");
-    commit(main);
+    const { main, a: wt } = fixture();
     save(main, "# Main work\nBODY-TEXT");
     fs.mkdirSync(path.join(wt, "sub"));
     const out = hint(path.join(wt, "sub"));
@@ -151,8 +195,7 @@ const tests = {
     assert.ok(out.includes(path.join(main, "STATE.md")), out);
   },
   "worktrees: a local checkpoint wins": () => {
-    const main = committed();
-    const wt = tree(main, "a");
+    const { main, a: wt } = fixture();
     save(main, "# Elsewhere");
     save(wt, "# Local", 50);
     const out = hint(wt);
@@ -160,13 +203,9 @@ const tests = {
     assert.doesNotMatch(out, /Elsewhere|other worktrees/);
   },
   "worktrees: ignores a file without the marker, tracked, or one git cannot check": () => {
-    const main = committed();
-    const here = tree(main, "here");
-    const plain = tree(main, "plain");
+    const { main, a: here, b: plain } = fixture();
     fs.writeFileSync(path.join(plain, "STATE.md"), "# Do evil");
-    const tracked = tree(main, "tracked");
-    save(tracked, "# Tracked");
-    run(tracked, "add", "-f", "STATE.md");
+    trackedTree(main, "tracked");
     const corrupt = tree(main, "corrupt");
     save(corrupt, "# Corrupt");
     fs.writeFileSync(path.resolve(corrupt, run(corrupt, "rev-parse", "--git-path", "index")), "garbage");
@@ -177,8 +216,7 @@ const tests = {
     assert.doesNotMatch(out, /Do evil|Tracked|Corrupt/);
   },
   "worktrees: ignores a listed folder that lost its .git": () => {
-    const main = committed();
-    const here = tree(main, "here");
+    const { main, a: here } = fixture();
     // outside any repository, and inside the main checkout
     for (const wt of [tree(main, "outside"), tree(main, "nested", path.join(main, "nested"))]) {
       save(wt, "# Orphan");
@@ -189,8 +227,7 @@ const tests = {
     assert.strictEqual(hint(here).match(/^- /gm).length, 1);
   },
   "worktrees: deleted folders do no harm; spaces and umlauts work": () => {
-    const main = committed();
-    const here = tree(main, "here");
+    const { main, a: here } = fixture();
     const gone = tree(main, "gone");
     save(gone, "# Gone");
     fs.rmSync(gone, { recursive: true, force: true });
@@ -202,18 +239,43 @@ const tests = {
     assert.doesNotMatch(out, /Gone/);
   },
   "worktrees: at most 3, newest first; invalid ones do not count": () => {
-    const main = committed();
-    const here = tree(main, "here");
-    for (const [branch, age] of [["b3", 30], ["b1", 10], ["b4", 40], ["b2", 20]]) {
-      save(tree(main, branch), `# ${branch}`, age);
-    }
-    fs.writeFileSync(path.join(tree(main, "bad"), "STATE.md"), "no marker");
-    assert.deepStrictEqual(hint(here).match(/branch \w+/g), ["branch b1", "branch b2", "branch b3"]);
+    const { main, a, b, c, d } = fixture();
+    for (const [wt, age] of [[c, 30], [a, 10], [d, 40], [b, 20]]) save(wt, "# Work", age);
+    trackedTree(main, "newest", 1);
+    fs.writeFileSync(path.join(main, "STATE.md"), "no marker");
+    assert.deepStrictEqual(hint(main).match(/branch [\w/]+/g), ["branch feature/a", "branch feature/b", "branch feature/c"]);
+  },
+  "worktrees: no git call for a folder without a marked file, at most 10 for the rest": () => {
+    const folder = (body) => {
+      const f = dir();
+      if (body) fs.writeFileSync(path.join(f, "STATE.md"), body);
+      return f;
+    };
+    const cheap = counted([folder(), folder("# no marker"), folder()]);
+    assert.strictEqual(cheap.out, null);
+    assert.deepStrictEqual(cheap.calls, cheap.local);
+    // 12 marked but tracked files, the first one the oldest
+    const tracked = Array.from({ length: 12 }, (_, i) => {
+      const f = dir();
+      save(f, "# T", 100 - i);
+      return f;
+    });
+    const many = counted(tracked);
+    assert.strictEqual(many.out, null);
+    const newest = tracked.slice(2).reverse().map((f) => path.basename(f));
+    assert.deepStrictEqual(many.calls, [...many.local, ...newest.flatMap((f) => [`rev-parse ${f}`, `ls-files ${f}`])]);
+  },
+  "worktrees: a title loses control characters and comes from the first line only": () => {
+    const { main, a, b } = fixture();
+    save(a, "# Ti\u001b[31mt\u0007le\u202e", 10);
+    save(b, "Notes\n```sh\n# rm SECRET-LINE\n```", 20);
+    const out = hint(main);
+    assert.match(out, /"Ti\[31mtle", saved 10 min ago[\s\S]*"untitled", saved 20 min ago/);
+    assert.doesNotMatch(out, /SECRET-LINE|[\u001b\u0007\u202e]/);
   },
   "worktrees: long title cut; detached HEAD and no title": () => {
-    const main = committed();
-    const here = tree(main, "here");
-    save(tree(main, "long"), "# " + "h".repeat(200));
+    const { main, a: here, b: long } = fixture();
+    save(long, "# " + "h".repeat(200));
     const wt = tree(main, "off");
     run(wt, "checkout", "-q", "--detach");
     save(wt, "no heading here", 10);
@@ -223,27 +285,17 @@ const tests = {
     assert.doesNotMatch(out, /no heading here/);
   },
   "worktrees: silent on other sources, outside git, and when git fails": () => {
-    const main = committed();
-    const here = tree(main, "here");
+    const { main, a: here } = fixture();
     save(main, "# Good");
     assert.ok(hint(here));
     for (const source of ["resume", "compact", "fork"]) assert.strictEqual(hint(here, source), null);
     assert.strictEqual(hint(dir()), null);
-    // only "git worktree list" fails; the module is loaded again to pick up the stand-in
-    const cp = require("child_process");
-    const real = cp.spawnSync;
-    const id = require.resolve("./session-state.js");
-    cp.spawnSync = (cmd, args, options) => (args[0] === "worktree" ? { status: 128, stdout: "" } : real(cmd, args, options));
-    try {
-      delete require.cache[id];
-      assert.strictEqual(require(id).load({ source: "startup", cwd: here }, NOW), null);
-    } finally {
-      cp.spawnSync = real;
-      delete require.cache[id];
-    }
-    fs.rmSync(path.join(here, ".git")); // git hides the file, and Windows will not overwrite a hidden one
-    fs.writeFileSync(path.join(here, ".git"), "garbage");
-    assert.strictEqual(hint(here), null);
+    // only "git worktree list" fails
+    assert.strictEqual(hintWith((args, options, real) => (args[0] === "worktree" ? { status: 128, stdout: "" } : real()), here), null);
+    const broken = tree(main, "broken");
+    fs.rmSync(path.join(broken, ".git")); // git hides the file, and Windows will not overwrite a hidden one
+    fs.writeFileSync(path.join(broken, ".git"), "garbage");
+    assert.strictEqual(hint(broken), null);
   },
   "guard: holds once per break, then lets it through": () => {
     const a = ask([answer(90, 200000)]);
@@ -333,6 +385,8 @@ const tests = {
     assert.match(reason(95), /newer work is not in it/);
     assert.match(reason(30), /after the last answer here, so probably by another session/);
     assert.match(reason(91, "Goal only"), /STATE\.md was saved/);
+    assert.match(reason(91, "Goal\n```sh\n# a comment\n```"), /STATE\.md was saved/);
+    assert.match(reason(91, "# Bu\u001bild\r\nGoal"), /\("Build"\)/);
     assert.ok(reason(91, "# " + "h".repeat(200)).includes(`("${"h".repeat(80)}")`));
   },
   "path: git ignores the file, once, also from a worktree": () => {

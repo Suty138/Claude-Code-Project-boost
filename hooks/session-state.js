@@ -4,7 +4,7 @@
 //   load   SessionStart hook: after a start or /clear, hands STATE.md to the new session. If this
 //          folder has none, it names the checkpoints in other worktrees of the repository (title,
 //          age, branch, path; never their content).
-//   guard UserPromptSubmit hook: after a long break in a big session, holds the prompt ONCE,
+//   guard  UserPromptSubmit hook: after a long break in a big session, holds the prompt ONCE,
 //          because the prompt cache has expired and the next call rewrites the whole context.
 //          Sending the prompt again goes through.
 //   path   used by the /cp skill: prints where STATE.md belongs and keeps git from committing it.
@@ -60,15 +60,20 @@ function isTracked(loc) {
   return loc.inGit && git(loc.root, ["ls-files", "--", ":(icase)STATE.md"]) !== "";
 }
 
-function readState(loc) {
-  if (loc.broken) return null;
-  let text;
+// The text of a file that starts with MARKER; null for any other, or one that cannot be read.
+function marked(file) {
   try {
-    text = fs.readFileSync(loc.file, "utf8").replace(/^\uFEFF/, "");
+    const text = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "");
+    return text.startsWith(MARKER) ? text : null;
   } catch {
     return null;
   }
-  if (!text.startsWith(MARKER) || isTracked(loc)) return null;
+}
+
+function readState(loc) {
+  if (loc.broken) return null;
+  const text = marked(loc.file);
+  if (text === null || isTracked(loc)) return null;
   return { text: text.slice(MARKER.length).trim(), mtime: fs.statSync(loc.file).mtimeMs };
 }
 
@@ -79,10 +84,11 @@ function duration(ms) {
   return h < 48 ? `${h} h` : `${Math.round(h / 24)} days`;
 }
 
-// The first "# " heading of a checkpoint, cut short; null if there is none.
+// The "# " heading on a checkpoint's first line, without control characters and cut short; null if
+// the first line is none. A later "# " line is part of the body (a shell comment, say).
 function heading(text) {
-  const found = /^# +(.+)$/m.exec(text);
-  return found ? found[1].slice(0, 80) : null;
+  const found = /^# +(.+)/.exec(text);
+  return found ? found[1].replace(/\p{C}/gu, "").slice(0, 80) : null;
 }
 
 // Up to 3 usable checkpoints in the repository's worktrees (main checkout included), newest first,
@@ -97,9 +103,11 @@ function elsewhere(loc, now) {
     if (!dir) continue;
     const branch = /^branch (?:refs\/heads\/)?(.+)$/m.exec(block);
     try {
-      // Before any git call: most worktrees have no STATE.md, and deleted ones are still listed.
-      const stat = fs.statSync(path.join(dir[1], "STATE.md"));
-      if (stat.isFile()) {
+      // Before any git call, which is slow: most worktrees have no checkpoint, and deleted ones
+      // are still listed.
+      const file = path.join(dir[1], "STATE.md");
+      const stat = fs.statSync(file);
+      if (stat.isFile() && marked(file) !== null) {
         candidates.push({ dir: dir[1], branch: branch ? branch[1] : "detached", mtime: stat.mtimeMs });
       }
     } catch {
@@ -108,7 +116,8 @@ function elsewhere(loc, now) {
   }
   candidates.sort((a, b) => b.mtime - a.mtime);
   const lines = [];
-  for (const c of candidates) {
+  // At most 10 are put to git: rejected ones (tracked) must not use up the hook's time.
+  for (const c of candidates.slice(0, 10)) {
     if (lines.length === 3) break;
     try {
       const other = locate(c.dir);
