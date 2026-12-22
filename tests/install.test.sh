@@ -163,6 +163,138 @@ else
   if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
 fi
 
+# Load-time commands of a skill (inline !`...` and ```! blocks) run while the skill loads. One that
+# reaches outside the current folder needs approval and aborts the skill, so none may.
+
+# load_commands FILE: prints every load-time command, one per line (blocks: one per block line)
+load_commands() {
+  awk '
+    function emit(c) { if (c ~ /[^[:space:]]/) print c }
+    { sub(/\r$/, "") }
+    block {
+      i = index($0, "```")
+      if (i) { emit(substr($0, 1, i - 1)); block = 0 } else emit($0)
+      next
+    }
+    index($0, "```!") {
+      s = substr($0, index($0, "```!") + 4)
+      j = index(s, "```")
+      if (j) emit(substr(s, 1, j - 1)); else { emit(s); block = 1 }
+      next
+    }
+    {
+      s = $0
+      while ((i = index(s, "!`")) > 0) {
+        s = substr(s, i + 2)
+        j = index(s, "`")
+        if (j == 0) break
+        emit(substr(s, 1, j - 1))
+        s = substr(s, j + 1)
+      }
+    }
+  ' "$1"
+}
+
+# reaching_out FILE: prints "rule :: command" for every load-time command that leaves the folder.
+# One awk for all deny rules: a process per rule and command is very slow on Windows.
+# In the absolute-path rule, \042 and \047 are the double and single quote.
+reaching_out() {
+  load_commands "$1" | awk '
+    function deny(rule) { print rule " :: " $0; next }
+    {
+      c = " " $0 " "
+      gsub(/\/dev\/null[^[:alnum:]_.\/-]/, " ", c)   # /dev/null is allowed
+    }
+    c ~ /~/ { deny("tilde") }
+    c ~ /[$][{]?HOME/ { deny("HOME") }
+    c ~ /[{][{]PROJECTS_ROOT[}][}]/ { deny("projects root") }
+    c ~ /[.][.]/ { deny("parent folder") }
+    c ~ /(^|[^[:alnum:]_.-])cd([^[:alnum:]_.-]|$)/ { deny("cd") }
+    c ~ /(^|[[:space:]\042\047=<>(;|&,{])\// { deny("absolute path") }
+    c ~ /(^|[^[:alnum:]])[A-Za-z]:[\/\\]/ { deny("drive path") }
+  '
+}
+
+# (h) no skill has a load-time command that reaches outside the current folder
+name="(h) load-time commands stay in the current folder"
+msg=""
+for f in "$REPO"/skills/*/SKILL.md; do
+  skill="$(basename "$(dirname "$f")")"
+  bad="$(reaching_out "$f")"
+  [ -z "$bad" ] || msg="$msg
+  skill $skill: $(printf '%s' "$bad" | tr '\n' ';')"
+done
+if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
+
+# (i) (h) is not vacuous: the load-time commands of these skills are found
+name="(i) load-time commands are found in np, npp, npa"
+msg=""
+for skill in np npp npa; do
+  count="$(load_commands "$REPO/skills/$skill/SKILL.md" | grep -c .)"
+  [ "$count" -gt 0 ] || msg="$msg none found in $skill;"
+done
+if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
+
+# (j) the checker rejects a bad sample of every deny rule, in both syntaxes
+name="(j) checker rejects commands that leave the folder"
+cat > "$BASE/bad" <<'EOF'
+cat ~/notes
+ls "$HOME"
+ls ${HOME}
+ls "{{PROJECTS_ROOT}}"
+cat ../notes
+cd sub && ls
+cat /etc/hosts
+ls "/srv"
+git --git-dir=/srv/repo status
+cat /dev/nullx
+cat C:/notes
+type d:\notes
+EOF
+# inline: each one second on its line, after a good command
+while IFS= read -r bad; do
+  printf -- '- a: !`pwd` - b: !`%s`\n' "$bad"
+done < "$BASE/bad" > "$BASE/inline.md"
+# fenced block, indented as in a list item
+{ printf '   ```!\n   pwd\n'; sed 's/^/   /' "$BASE/bad"; printf '   ```\n'; } > "$BASE/block.md"
+nl='
+'
+inline="$nl$(reaching_out "$BASE/inline.md")$nl"
+block="$nl$(reaching_out "$BASE/block.md")$nl"
+msg=""
+while IFS= read -r bad; do
+  case "$inline" in
+    *" :: $bad$nl"*) ;;
+    *) msg="$msg inline accepted: $bad;" ;;
+  esac
+  case "$block" in
+    *" ::    $bad$nl"*) ;;
+    *) msg="$msg block accepted: $bad;" ;;
+  esac
+done < "$BASE/bad"
+if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
+
+# (k) the checker accepts the in-folder checks, in both syntaxes
+name="(k) checker accepts in-folder checks"
+cat > "$BASE/good" <<'EOF'
+pwd
+grep -m1 '^Level:' CLAUDE.md 2>/dev/null || echo "none"
+grep -m1 '^Templates:' CLAUDE.md 2>/dev/null || echo "none"
+git rev-parse --is-inside-work-tree 2>/dev/null || echo "no git"
+ls -A 2>/dev/null | head -15 | tr '\n' ' '; echo
+EOF
+while IFS= read -r good; do
+  printf -- '- x: !`%s`\n' "$good"
+done < "$BASE/good" > "$BASE/sample.md"
+{ printf '```!\n'; cat "$BASE/good"; printf '```\n'; } >> "$BASE/sample.md"
+msg=""
+want=$(( $(grep -c . "$BASE/good") * 2 ))
+count="$(load_commands "$BASE/sample.md" | grep -c .)"
+[ "$count" -eq "$want" ] || msg="$msg found $count of $want samples;"
+bad="$(reaching_out "$BASE/sample.md")"
+[ -z "$bad" ] || msg="$msg rejected: $(printf '%s' "$bad" | tr '\n' ';')"
+if [ -z "$msg" ]; then pass "$name"; else fail "$name" "$msg"; fi
+
 if [ "$failed" -ne 0 ]; then
   echo "install tests: $failed failed"
   exit 1
