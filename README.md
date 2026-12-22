@@ -73,7 +73,9 @@ Two optional hooks in `hooks/session-state.js` go with it (the installer prints 
 
 - **Loader** (`SessionStart`): after `/clear` and in a new session in the same folder, hands
   `STATE.md` to Claude as a note to check, not as instructions. It loads only a file written by
-  `/cp` that git doesn't track, and cuts a very long one.
+  `/cp` that git doesn't track, and cuts a very long one. If there is none to load here, it names up
+  to three such checkpoints from the repository's other worktrees (main checkout included), newest
+  first, with title, age, branch and path, never the rest of the file.
 - **Break guard** (`UserPromptSubmit`): after a long break in a big session the prompt cache has
   expired, so the next message pays for the whole context again. The guard holds that message
   **once** and tells you how old the checkpoint is: `/clear` and send it, or send it again to
