@@ -7,7 +7,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
-const { MARKER, load, guard, idleArm, idleCheck, preparePath } = require("./session-state.js");
+const { MARKER, load, guard, idleArm, idleCheck, idleEnd, preparePath } = require("./session-state.js");
 
 // The caller's own settings must not change what the tests see.
 for (const name of ["BREAK_GUARD_OFF", "BREAK_GUARD_MINUTES", "BREAK_GUARD_TOKENS", "IDLE_CP_OFF", "IDLE_CP_MINUTES", "IDLE_CP_TOKENS", "CLAUDE_CODE_ENTRYPOINT","GIT_LITERAL_PATHSPECS"]) {
@@ -204,15 +204,72 @@ const tests = {
     silent(stop([answer(0.1, 200000), { type: "system", subtype: "compact_boundary" }]));
     silent(stop([answer(0.1, 200000, { timestamp: undefined })]));
   },
-  "idle: silent when STATE.md is already fresh": () => {
-    const at = (minutesAgo) => {
+  "idle: STATE.md is fresh only if saved just before the last answer": () => {
+    const at = (secondsBefore) => {
       const d = dir();
-      save(d, "Goal", minutesAgo);
+      save(d, "Goal", 10 + secondsBefore / 60);
       return stop([answer(10, 200000)], { cwd: d });
     };
-    silent(at(11)); // just before the last answer
-    silent(at(5)); // after it
-    fires(at(13)); // older: newer work is not in it
+    silent(at(1));
+    silent(at(119));
+    fires(at(121)); // older: newer work is not in it
+    fires(at(-1)); // saved after the last answer: probably another session's
+    fires(at(-300));
+  },
+  "idle: the end of the session stops its timer, and only that one": () => {
+    const tokens = path.join(tmp, "timers");
+    const s = stop();
+    const other = stop();
+    idleEnd(s.input, tokens);
+    silent(s, 1);
+    silent(s, 50);
+    fires(other);
+  },
+  "idle: ending a session creates nothing": () => {
+    const tokens = path.join(tmp, "no timers");
+    idleEnd({ session_id: "never stopped" }, tokens);
+    assert.ok(!fs.existsSync(tokens));
+    fs.mkdirSync(tokens);
+    idleEnd({ session_id: "never stopped" }, tokens);
+    idleEnd({}, tokens);
+    assert.deepStrictEqual(fs.readdirSync(tokens), []);
+  },
+  "idle: a session that ends during the last check is not woken": () => {
+    const s = stop();
+    const input = {
+      ...s.input,
+      // read while STATE.md is looked up, after the first look at the token
+      get cwd() {
+        idleEnd(s.input, path.join(tmp, "timers"));
+        return s.input.cwd;
+      },
+    };
+    assert.strictEqual(idleCheck(s.timer, input, NOW + 50 * MIN), null);
+  },
+  "idle: does not arm while loops or schedules exist, but ends the older timer": () => {
+    assert.strictEqual(stop(undefined, { session_crons: [{ id: "a" }] }).timer, null);
+    assert.ok(stop(undefined, { session_crons: [] }).timer);
+    assert.ok(stop(undefined, { session_crons: undefined }).timer);
+    const s = stop();
+    idleArm({ ...s.input, session_crons: [{}] }, NOW, path.join(tmp, "timers"));
+    silent(s, 1);
+  },
+  "idle: a session id cannot name a file outside the token folder": () => {
+    const tokens = path.join(tmp, "timers");
+    const s = stop(undefined, { session_id: "../x" });
+    assert.strictEqual(path.dirname(s.timer.file), tokens);
+    const outside = path.join(tmp, "keep");
+    fs.writeFileSync(outside, "mine");
+    idleEnd({ session_id: "../keep" }, tokens);
+    assert.ok(fs.existsSync(outside));
+  },
+  "idle: the idle-end script stops the running session's timer, silently": () => {
+    const { input } = ask([answer(0.1, 200000)]);
+    const tokens = path.join(tmp, "claude-idle-checkpoint"); // where the script looks, given TMP
+    const timer = idleArm(input, NOW, tokens);
+    assert.deepStrictEqual(script("idle-end", JSON.stringify({ session_id: input.session_id, reason: "clear" })), [0, ""]);
+    assert.strictEqual(idleCheck(timer, input, NOW), null);
+    assert.deepStrictEqual(script("idle-end", "{oops"), [0, ""]);
   },
   "idle: limits come from the environment, invalid ones fall back": () => {
     withEnv({ IDLE_CP_MINUTES: "5", IDLE_CP_TOKENS: "50000" }, () => {

@@ -136,6 +136,7 @@ fi
 # (g) the printed settings.json snippet is valid JSON, wires exactly these hooks, all installed
 name="(g) settings snippet wires exactly the installed hooks"
 want='PreToolUse :: Bash|PowerShell :: command :: node ~/.claude/hooks/bash-guard.js
+SessionEnd :: - :: command :: node ~/.claude/hooks/session-state.js idle-end :: timeout=10
 SessionStart :: startup|clear :: command :: node ~/.claude/hooks/session-state.js load
 Stop :: - :: command :: node ~/.claude/hooks/session-state.js idle :: asyncRewake=true :: timeout=3600
 UserPromptSubmit :: - :: command :: node ~/.claude/hooks/session-state.js guard'
@@ -152,7 +153,8 @@ else
       for (const g of groups)
         for (const h of g.hooks) {
           const line = [event, g.matcher || "-", h.type, h.command];
-          if (event === "Stop") line.push("asyncRewake=" + JSON.stringify(h.asyncRewake), "timeout=" + h.timeout);
+          if (event === "Stop") line.push("asyncRewake=" + JSON.stringify(h.asyncRewake));
+          if (event === "Stop" || event === "SessionEnd") line.push("timeout=" + h.timeout);
           lines.push(line.join(" :: "));
         }
     console.log(lines.sort().join("\n"));

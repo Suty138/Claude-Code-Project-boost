@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checkpoint file (STATE.md), break guard and idle checkpoint. Four modes:
+// Checkpoint file (STATE.md), break guard and idle checkpoint. Five modes:
 //
 //   load   SessionStart hook: after a start or /clear, hands STATE.md to the new session.
 //   guard  UserPromptSubmit hook: after a long break in a big session, holds the prompt ONCE,
@@ -8,7 +8,9 @@
 //   idle   Stop hook with "asyncRewake": waits in the background and, when a big session has had
 //          no input for a while, wakes it once (exit 2) to run /cp while the cache is still warm.
 //          The hook's "timeout" must be longer than the wait, or the timer is killed first.
-//   path   used by the /cp skill: prints where STATE.md belongs and keeps git from committing it.
+//   idle-end  SessionEnd hook: ends the session's countdown (/clear, resume, exit), so that the old
+//          timer cannot wake whatever comes next.
+//   path  used by the /cp skill: prints where STATE.md belongs and keeps git from committing it.
 //
 // STATE.md is only loaded if it starts with MARKER and git does not track it: a file that came
 // with a cloned repository must not be able to put text into a session.
@@ -247,13 +249,33 @@ function isOwnTurn(entries) {
   return false;
 }
 
+const IDLE_DIR = path.join(os.tmpdir(), "claude-idle-checkpoint");
+
+// The session's token file: it names the only timer that may still fire.
+function tokenFile(dir, sessionId) {
+  return path.join(dir, String(sessionId).replace(/[^\w-]/g, "_"));
+}
+
+function isNewest(timer) {
+  try {
+    return fs.readFileSync(timer.file, "utf8") === timer.token;
+  } catch {
+    return false; // the session ended
+  }
+}
+
+// Called when a session ends. Removing the token stops its timer; nothing is ever created.
+function idleEnd(input, dir = IDLE_DIR) {
+  if (input.session_id) fs.rmSync(tokenFile(dir, input.session_id), { force: true });
+}
+
 // Called at every Stop. Makes this process the session's newest timer, so that older ones quit, and
 // returns it, or null if this stop should not start a countdown.
-function idleArm(input, now = Date.now(), dir = path.join(os.tmpdir(), "claude-idle-checkpoint")) {
+function idleArm(input, now = Date.now(), dir = IDLE_DIR) {
   if (process.env.IDLE_CP_OFF === "1") return null;
   if (process.env.CLAUDE_CODE_ENTRYPOINT === "sdk-cli") return null; // claude -p: nobody to come back
   if (!input.session_id) return null;
-  const file = path.join(dir, String(input.session_id).replace(/[^\w-]/g, "_"));
+  const file = tokenFile(dir, input.session_id);
   const token = `${process.pid} ${now} ${Math.random()}`;
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(file, token); // first: even a stop that does not arm ends the older countdown
@@ -261,6 +283,7 @@ function idleArm(input, now = Date.now(), dir = path.join(os.tmpdir(), "claude-i
   // Subagents and the like report back. A shell task may be a dev server that never ends; one that
   // does end starts a new turn, and with it a new timer.
   if ((input.background_tasks || []).some((t) => !t || t.type !== "shell")) return null;
+  if (input.session_crons && input.session_crons.length) return null; // a loop or schedule will go on
   if (isOwnTurn(readTail(input.transcript_path))) return null;
   const waitMs = limit("IDLE_CP_MINUTES", IDLE_MINUTES) * 60000;
   return { file, token, start: now, waitMs, pollMs: Math.min(IDLE_POLL_MS, waitMs / 10) };
@@ -268,7 +291,7 @@ function idleArm(input, now = Date.now(), dir = path.join(os.tmpdir(), "claude-i
 
 // One look at the clock: "wait", null (quit silently) or the text that wakes the session.
 function idleCheck(timer, input, now = Date.now()) {
-  if (fs.readFileSync(timer.file, "utf8") !== timer.token) return null; // a newer stop took over
+  if (!isNewest(timer)) return null; // a newer stop took over, or the session ended
   const elapsed = now - timer.start;
   if (elapsed < timer.waitMs) return "wait";
   if (elapsed > timer.waitMs * IDLE_LATE) return null;
@@ -282,7 +305,9 @@ function idleCheck(timer, input, now = Date.now()) {
   const last = lastAnswer(entries);
   if (!last || !last.at || !(last.tokens >= limit("IDLE_CP_TOKENS", MIN_TOKENS))) return null;
   const state = readState(locate(input.cwd || process.cwd()));
-  if (state && state.mtime >= last.at - FRESH_MS) return null;
+  // Saved after the last answer, it is probably another session's work, as in guard.
+  if (state && state.mtime >= last.at - FRESH_MS && state.mtime <= last.at) return null;
+  if (!isNewest(timer)) return null; // again, last: the session may have ended during the checks
   // Fixed text only: nothing from a file or the input may reach the session this way.
   return (
     `${WAKE}: ${Math.round(timer.waitMs / 60000)} minutes without input, nobody is at the keyboard. ` +
@@ -352,6 +377,7 @@ function main() {
   try {
     const input = JSON.parse(fs.readFileSync(0, "utf8"));
     if (mode === "idle") return idle(input);
+    if (mode === "idle-end") return idleEnd(input);
     const out = mode === "load" ? load(input) : mode === "guard" ? guard(input) : null;
     if (out) process.stdout.write(typeof out === "string" ? out : JSON.stringify(out));
   } catch {
@@ -360,4 +386,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { MARKER, load, guard, idleArm, idleCheck, preparePath, lastAnswer };
+module.exports = { MARKER, load, guard, idleArm, idleCheck, idleEnd, preparePath, lastAnswer };
