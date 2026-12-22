@@ -6,6 +6,7 @@ One dated row per change, newest first. Releases get a heading with their tag.
 
 | Date | Change | PR |
 |---|---|---|
+| 2026-12-22 | Optional idle checkpoint: `Stop` and `SessionEnd` hooks wake a big idle session once after 50 minutes to run `/cp` (`hooks/session-state.js`, installer snippet; D25) | — |
 | 2026-12-22 | `/np`, `/npp` and `/npa` read templates, upgrade steps and the idea and parked lists when a step needs them instead of inlining them at load time; load-time commands stay inside the current folder, checked for every skill by `tests/install.test.sh` (D23) | — |
 | 2026-12-21 | GitHub: `main` and `v*` tags protected by rulesets, secret scanning with push protection and private vulnerability reporting on; Phase 0 gate passed, docs updated (D22) | — |
 | 2026-12-21 | New `/cp` checkpoint skill (`STATE.md`); optional hooks load it and hold the first message once after a long break (`hooks/session-state.js`); global rules gain *Checkpoints* and *Side tasks*; L3 setup ignores `STATE.md`, upgrade step 4 for older projects (D21) | — |
