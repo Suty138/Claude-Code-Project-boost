@@ -167,8 +167,9 @@ fi
 # reaches outside the current folder needs approval and aborts the skill, so none may.
 
 # load_commands FILE: prints every load-time command, one per line (blocks: one per block line).
-# An inline command may wrap over lines if its opener starts a line or follows whitespace; its
-# lines are joined. One that never closes is printed as "never closed: ...".
+# As in Claude Code, an inline opener counts only at the start of a line or after whitespace. A
+# command may wrap over lines; its lines are joined. One that never closes is printed as
+# "never closed: ...".
 load_commands() {
   awk '
     function emit(c) { if (c ~ /[^[:space:]]/) print c }
@@ -177,11 +178,10 @@ load_commands() {
       while ((i = index(s, "!`")) > 0) {
         before = i > 1 ? substr(s, i - 1, 1) : prev
         s = substr(s, i + 2)
+        # not an opener: skip it, so it cannot swallow the next one
+        if (before != "" && before !~ /[[:space:]]/) { prev = "`"; continue }
         j = index(s, "`")
-        if (j == 0) {
-          if (before == "" || before ~ /[[:space:]]/) { wrapped = 1; buf = s }
-          return
-        }
+        if (j == 0) { wrapped = 1; buf = s; return }
         emit(substr(s, 1, j - 1))
         s = substr(s, j + 1)
         prev = "`"
@@ -298,12 +298,17 @@ cat > "$BASE/wrapped.md" <<'EOF'
 cat /etc/second`
 - d: !`cat /etc/first &&
 pwd` then !`cat /etc/after`
+The `!` marker: !`cat /etc/x`
+- f: the `!` marker: !`cat /etc/before &&
+pwd` and the `!` marker: !`cat /etc/behind`
 - e: !`pwd
 never closed
 EOF
 wrapped="$nl$(reaching_out "$BASE/wrapped.md")$nl"
 for want in 'absolute path :: pwd && cat /etc/second' 'absolute path :: cat /etc/first && pwd' \
-  'absolute path :: cat /etc/after' 'unterminated :: never closed: pwd never closed'; do
+  'absolute path :: cat /etc/after' 'absolute path :: cat /etc/x' \
+  'absolute path :: cat /etc/before && pwd' 'absolute path :: cat /etc/behind' \
+  'unterminated :: never closed: pwd never closed'; do
   case "$wrapped" in
     *"$nl$want$nl"*) ;;
     *) msg="$msg wrapped not reported: $want;" ;;
