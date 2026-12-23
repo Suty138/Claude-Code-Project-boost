@@ -4,6 +4,12 @@ One dated row per change, newest first. Releases get a heading with their tag.
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.0 (2026-12-23)
+
+First release.
+
 | Date | Change | PR |
 |---|---|---|
 | 2026-12-22 | Optional idle checkpoint: `Stop` and `SessionEnd` hooks wake a big idle session once after 50 minutes to run `/cp` (`hooks/session-state.js`, installer snippet; D26) | — |
