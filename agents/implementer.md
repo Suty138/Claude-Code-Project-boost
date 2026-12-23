@@ -35,7 +35,8 @@ and report per finding: fixed (how) / not fixed (why). Do not ask for another re
 
 - Touch production, secrets, DNS, mail records, or anything outside the worktree.
 - Edit files with a script (`sed -i`, heredocs, `echo >`, `python -c`, a node or shell script that
-  rewrites a file). Use the Edit and Write tools only: a shell can mangle backslash escapes.
+  rewrites a file). Use the Edit and Write tools only: a shell can mangle backslash escapes. The
+  project's own formatters, generators and package manager are fine.
 - Change code in a high-risk area (CLAUDE.md → *High-risk areas*) unless the brief says so; if it
   does, list every such change separately in the report.
 
