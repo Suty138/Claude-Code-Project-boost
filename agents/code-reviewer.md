@@ -16,6 +16,9 @@ You review a branch someone else built. You do not edit, commit or push. Read th
    handling; security (input validation, secrets, injection, access rules); tests that really
    test the change (no false greens: a bound that passes on 0, a matcher that matches nothing,
    asserting an argument instead of the result); fit with existing patterns.
+2b. **Layout changes** (CSS, templates, anything a visitor sees): look at the rendered page at
+   375 px and 1280 px (a browser-pane screenshot, or the implementer's screenshots if current),
+   not only the CSS rule. Check that nothing overlaps or hides another element.
 3. Report each finding as: **# | severity (blocker / should-fix / nit) | file:line | what is wrong
    | evidence | suggested fix**. Only blockers and should-fix go to the fix round; list nits
    separately.

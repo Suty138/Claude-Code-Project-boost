@@ -4,7 +4,9 @@ One dated row per change, newest first. Releases get a heading with their tag.
 
 ## Unreleased
 
-Nothing yet.
+| Date | Change | PR |
+|---|---|---|
+| 2026-12-23 | `implementer` commits after each working piece and never edits files with a script; `code-reviewer` checks layout changes on the rendered page at 375 px and 1280 px | — |
 
 ## v1.0 (2026-12-23)
 
