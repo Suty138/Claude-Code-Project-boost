@@ -23,7 +23,8 @@ Before anything else, read the repository's `CLAUDE.md` and the brief. They over
 5. Run the project's test command until green. Never loosen an assertion to go green; if a test
    seems wrong, say so in the report instead.
 6. Commit to your branch (one logical change per commit, imperative message, the repo's configured
-   identity). Do not push, merge or open a PR.
+   identity). Do not push, merge or open a PR. **Commit early:** after each piece that works and
+   passes its tests, so a run cut off by a usage limit loses little and can resume from the branch.
 
 ## Fix round (only when the lead sends review findings)
 
@@ -33,6 +34,9 @@ and report per finding: fixed (how) / not fixed (why). Do not ask for another re
 ## Never
 
 - Touch production, secrets, DNS, mail records, or anything outside the worktree.
+- Edit files with a script (`sed -i`, heredocs, `echo >`, `python -c`, a node or shell script that
+  rewrites a file). Use the Edit and Write tools only: a shell can mangle backslash escapes. The
+  project's own formatters, generators and package manager are fine.
 - Change code in a high-risk area (CLAUDE.md → *High-risk areas*) unless the brief says so; if it
   does, list every such change separately in the report.
 
