@@ -33,9 +33,11 @@ way about a shared handoff.
 - Never add the private marker (`<!-- cp:state -->`): it would make one user's tool treat the file as
   its own. A file that still has it because the folder used to be private: remove that line.
 - Read the file again right before writing, and merge: update what this work changed, preserve other
-  people's entries. Keep the file's existing heading.
+  people's entries. An entry this work completed or replaced may go, whoever wrote it, if its result
+  stands in the status. Keep the file's existing heading and label style.
 - Name the contributor; ask if it is unclear who that is.
-- Another editor active, or unsure whether the folder's sync is up to date: don't edit the file.
+- A sign that another editor is active or the sync is behind (a conflict copy, the file changed while
+  you worked, the folder's instructions or the user say so): don't edit the file.
   Write a dated contributor note next to it, `Updates/YYYY-MM-DD-<contributor>-<topic>.md` unless the
   folder says otherwise.
 - Never delete the file when the work is finished: update the status.
@@ -45,7 +47,7 @@ way about a shared handoff.
 
 The file is `HANDOFF.md` in the repository or worktree root, otherwise in the current folder.
 
-**If `~/.claude/hooks/session-state.js` and Node exist**, get the path from them:
+**If `~/.claude/hooks/session-state.js` and Node exist**, get the path with:
 
 ```bash
 node ~/.claude/hooks/session-state.js path
