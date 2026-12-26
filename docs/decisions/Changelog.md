@@ -6,6 +6,7 @@ One dated row per change, newest first. Releases get a heading with their tag.
 
 | Date | Change | PR |
 |---|---|---|
+| 2026-12-26 | New portable `/handoff` skill for private and shared use, `/cp` is now its alias; `HANDOFF.md` replaces `STATE.md`, older ones are still loaded and renamed (`hooks/session-state.js`, global rules, `/np`, `/npp`, template step 5; D27) | — |
 | 2026-12-23 | `implementer` commits after each working piece and never edits files with a script; `code-reviewer` checks layout changes on the rendered page at 375 px and 1280 px | — |
 
 ## v1.0 (2026-12-23)

@@ -1,6 +1,6 @@
 # Claude-Code-Project-boost — Plan
 
-Level 3 (Project) · Status: active · Last updated: 2026-12-23
+Level 3 (Project) · Status: active · Last updated: 2026-12-26
 
 History before level 3 (brainstorm, PoC question and findings) stays in the Decision Log's
 promotion rows; the PoC plan is kept as `docs/reviews/2026-11-30-poc-plan.md`.
@@ -69,6 +69,15 @@ Gate: CI green on all three OSes; `main` protected. Passed 2026-12-21.
 - [x] Tag `v1.0` with `/release` after the owner's go (2026-12-23)
 
 Gate: `v1.0` tagged; README install steps work as written on all three OSes.
+
+### Phase 2: Portable handoff
+
+- [x] One `/handoff` skill for private and shared use, `/cp` as its alias, `HANDOFF.md` replacing
+      `STATE.md`; template step 5 (D27) — size M, High
+- [ ] Use `/handoff` for real in a second assistant — size S
+- [ ] Release it with `/release` after the owner's go — size S
+
+Gate: tried in a second assistant; release tagged.
 
 ## 5. Scope priorities (MoSCoW)
 

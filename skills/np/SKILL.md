@@ -103,8 +103,8 @@ ask. Don't write a `Templates:` line or run `/np update`.
      architecture, hosting, licensing).
 3. Create the folder, copy `~/.claude/templates/L3/` (no `Release-Runbook.md` if it doesn't
    deploy), fill as in L2 (including `Templates: M`). Add a `.gitignore` for the stack that includes
-   `/STATE.md` (the `/cp` checkpoint, never committed; a `.gitignore` already there gets the line
-   appended), before the first commit, and a CI workflow running the test
+   `/HANDOFF.md` and `/STATE.md` (the private `/handoff` file and its older name, never committed; a
+   `.gitignore` already there gets the lines appended), before the first commit, and a CI workflow running the test
    command (stub if no code yet), with `name: CI` (the template's
    `.github/workflows/merge-on-green.yml` listens for that name) and `on:` containing
    `pull_request`, `push` to `main` and `workflow_dispatch:` (merge-on-green starts CI on `main`

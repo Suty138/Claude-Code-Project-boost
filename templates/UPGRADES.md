@@ -77,3 +77,14 @@ updates `~/.claude`.
 - **Do:** if `git ls-files -- ":(icase)STATE.md"` lists a file, stop and ask the owner. Otherwise
   add the line `/STATE.md` to `.gitignore` (create the file if missing).
 - **Already present if:** `.gitignore` has the line `/STATE.md`.
+
+## Step 5 — Keep HANDOFF.md out of git (2026-12-26)
+
+- **Levels:** L3 · **Risk of the change in the project:** Low (no-runtime config)
+- **What changed:** `/handoff` (alias `/cp`) saves the private checkpoint to `HANDOFF.md` instead of
+  `STATE.md`.
+- **Do:** if `git ls-files -- ":(icase)HANDOFF.md"` lists a file, or a `HANDOFF.md` exists whose
+  first line is not the marker `<!-- cp:state -->` (tracked or not), it is the project's own shared
+  handoff: change nothing, tell the owner, and count the step as handled. Otherwise add the line
+  `/HANDOFF.md` to `.gitignore` (create the file if missing) and keep `/STATE.md`.
+- **Already present if:** `.gitignore` has the line `/HANDOFF.md`.
