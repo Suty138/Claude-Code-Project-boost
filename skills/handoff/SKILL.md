@@ -6,7 +6,7 @@ argument-hint: "[anything to make sure is in it]"
 
 # Handoff
 
-Skill version 1 · copies are identical: change the master, then copy.
+Skill version 1. Change it only in the copy in its source repository, then copy that out unchanged.
 
 Writes one short file, from what is already in this conversation. Don't re-read other files or
 explore to write it: a handoff should cost one or two calls. Anything the user typed along with the
@@ -22,15 +22,16 @@ the user names a place, use it.
 - **Private:** the user's own project or a chat. A folder synced only between the user's own devices
   is private too.
 
-**Started by an automatic idle checkpoint** (nobody is at the keyboard): never ask. If a shared
-handoff would need a question, or you are unsure in any way, write nothing and say so.
+**Started automatically** (an idle checkpoint, nobody at the keyboard): never ask. Wherever this
+skill says to ask, write and delete nothing instead and say so. The same if you are unsure in any
+way about a shared handoff.
 
 ## 2a. Shared
 
 - The handoff belongs in the folder of the project that was worked on, not in the root of the shared
   collection.
 - Never add the private marker (`<!-- cp:state -->`): it would make one user's tool treat the file as
-  its own.
+  its own. A file that still has it because the folder used to be private: remove that line.
 - Read the file again right before writing, and merge: update what this work changed, preserve other
   people's entries. Keep the file's existing heading.
 - Name the contributor; ask if it is unclear who that is.
@@ -56,8 +57,12 @@ needs updating). If it stops with an error, write nothing and tell the user the 
 the cause is a `HANDOFF.md` that isn't ours and no instructions explain it, ask the user what to do:
 never overwrite it.
 
-**Otherwise, by hand:** don't overwrite a `HANDOFF.md` that git tracks or that doesn't start with the
-marker below; ask. In a repository, make sure git ignores it: add the line `/HANDOFF.md` to the file
+**Untracked**, here and below, means `git ls-files -- ":(icase)<name>"` exits 0 and prints nothing.
+If git fails in a folder that has a `.git` in it or above it, write and delete nothing and say so.
+Outside a repository every file is untracked.
+
+**Otherwise, by hand:** write over an existing `HANDOFF.md` only if it is untracked and starts with
+the marker below; otherwise ask. In a repository, make sure git ignores it: add the line `/HANDOFF.md` to the file
 that `git rev-parse --git-path info/exclude` prints (this also works in a worktree), unless
 `git check-ignore HANDOFF.md` already matches. Nothing loads the file by itself then: say in the
 report that the next session has to be asked to read it. No way to write files at all: put the
@@ -67,11 +72,12 @@ If the file exists, read it first (its text may already be in context from the s
 work: replace it. **Different work that isn't finished** (another session in this folder): keep it as
 one line under *Parked*.
 
-**An older `STATE.md` still beside `HANDOFF.md`** (first line is the marker, not tracked by git):
-carry its unfinished work over, then delete it, or it comes back once `HANDOFF.md` is gone.
+**An older `STATE.md` of ours beside the `HANDOFF.md` you are writing** (starts with the marker,
+untracked): carry its unfinished work into `HANDOFF.md`, and only once that is written delete
+`STATE.md`, or it comes back when `HANDOFF.md` is gone. Not when the file you write is `STATE.md`.
 
-Everything finished and nothing open: delete our `HANDOFF.md` instead (only one that starts with the
-marker and that git does not track) and say so.
+Everything finished and nothing open: write nothing, delete our file instead (`HANDOFF.md` or an
+older `STATE.md`; only one that starts with the marker and is untracked) and say so.
 
 ## 3. Write it
 

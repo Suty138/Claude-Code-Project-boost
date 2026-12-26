@@ -588,7 +588,12 @@ const tests = {
     const a = ask([answer(90, 200000)]);
     const out = a.send();
     assert.strictEqual(out.decision, "block");
-    assert.match(out.reason, /90 min break[\s\S]*200k[\s\S]*no HANDOFF\.md/);
+    assert.match(out.reason, /90 min break[\s\S]*200k[\s\S]*no private checkpoint here \(HANDOFF\.md\)/);
+    const shared = dir();
+    fs.writeFileSync(path.join(shared, "HANDOFF.md"), "# Shared");
+    const reason = ask([answer(90, 200000)], { cwd: shared }).send().reason;
+    assert.match(reason, /no private checkpoint here \(HANDOFF\.md\)/);
+    assert.doesNotMatch(reason, /Shared|was saved/);
     assert.strictEqual(a.send(), null);
     fs.appendFileSync(a.input.transcript_path, JSON.stringify(answer(70, 200000)) + "\n");
     assert.ok(a.send(), "a later break is held again");
@@ -718,6 +723,8 @@ const tests = {
     assert.strictEqual(preparePath(d), path.join(d, "HANDOFF.md"));
     assert.strictEqual(read(d, "HANDOFF.md"), `${MARKER}\nGoal: keep me`);
     assert.ok(!exists(d, "STATE.md"));
+    const age = NOW - fs.statSync(path.join(d, "HANDOFF.md")).mtimeMs;
+    assert.ok(Math.abs(age - 5 * MIN) < 2000, `the age is kept: ${age}`);
     assert.strictEqual(run(d, "status", "--porcelain"), "");
     // both ours: nothing is renamed over
     save(d, "older name", 1, "STATE.md");
@@ -741,17 +748,34 @@ const tests = {
   "path: a failing rename says so and loses nothing": () => {
     const d = dir();
     save(d, "Goal: keep me", 5, "STATE.md");
-    const real = fs.renameSync;
-    fs.renameSync = () => {
-      throw new Error("EPERM");
+    for (const call of ["copyFileSync", "unlinkSync"]) {
+      const real = fs[call];
+      fs[call] = () => {
+        throw new Error("EPERM");
+      };
+      try {
+        assert.throws(() => preparePath(d), /could not rename[\s\S]*EPERM/, call);
+      } finally {
+        fs[call] = real;
+      }
+      assert.strictEqual(read(d, "STATE.md"), `${MARKER}\nGoal: keep me`);
+    }
+  },
+  "path: a HANDOFF.md that appears during the rename is not overwritten": () => {
+    const d = dir();
+    save(d, "Goal: old", 5, "STATE.md");
+    const real = fs.copyFileSync;
+    fs.copyFileSync = (from, to, flags) => {
+      fs.writeFileSync(to, "someone else's");
+      real(from, to, flags);
     };
     try {
-      assert.throws(() => preparePath(d), /could not rename[\s\S]*EPERM/);
+      assert.throws(() => preparePath(d), /could not rename[\s\S]*EEXIST/);
     } finally {
-      fs.renameSync = real;
+      fs.copyFileSync = real;
     }
-    assert.strictEqual(read(d, "STATE.md"), `${MARKER}\nGoal: keep me`);
-    assert.ok(!exists(d, "HANDOFF.md"));
+    assert.strictEqual(read(d, "HANDOFF.md"), "someone else's");
+    assert.strictEqual(read(d, "STATE.md"), `${MARKER}\nGoal: old`);
   },
   "tracked: any spelling counts, also with literal pathspecs": () => {
     const d = repo();

@@ -291,7 +291,8 @@ function guard(input, now = Date.now(), markerDir = path.join(os.tmpdir(), "clau
   fs.writeFileSync(marker, String(last.at)); // before holding: if this fails, nothing is held
 
   const state = readState(locate(input.cwd || process.cwd()));
-  let saved = `There is no ${NAME} here: /clear would lose the thread.`;
+  // "private": a project's shared HANDOFF.md may well exist; it is just not loaded.
+  let saved = `There is no private checkpoint here (${NAME}): /clear would not bring this work back by itself.`;
   if (state) {
     // The file time cannot prove whose work it is, so the heading is shown for the user to judge.
     const title = heading(state.text);
@@ -452,10 +453,14 @@ function preparePath(cwd) {
   }
   const legacy = path.join(loc.root, LEGACY);
   if (!present(file) && marked(legacy) !== null && !isTracked(loc, LEGACY)) {
+    // Not renameSync: it would overwrite a HANDOFF.md that appeared since the check above.
     try {
-      fs.renameSync(legacy, file);
+      const { atime, mtime } = fs.statSync(legacy);
+      fs.copyFileSync(legacy, file, fs.constants.COPYFILE_EXCL);
+      fs.utimesSync(file, atime, mtime); // the age of a checkpoint counts
+      fs.unlinkSync(legacy);
     } catch (e) {
-      throw new Error(`could not rename ${legacy} to ${NAME} (${e.message}): nothing changed, try again.`);
+      throw new Error(`could not rename ${legacy} to ${NAME} (${e.message}): nothing lost, try again.`);
     }
   }
   return file;
