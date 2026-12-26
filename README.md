@@ -21,7 +21,8 @@ gets exactly the files and rules it needs, and projects only move **up** a level
 | `/npp` | **Promote** one level up (L1 → L2 → L3), after gate questions. Never goes down. |
 | `/npa` | **Archive.** An L1 brainstorm goes to `<projects root>/_ideas/`; an L2/L3 project is parked with a "where we stopped" note. Then the session archives itself: the state lives in files, not the chat. |
 | `/npa resume` | From **any** session: lists every parked project and unused idea, and picks one up. |
-| `/cp` | **Checkpoint.** Saves where the work stands to `STATE.md`, in any session, so you can clear or close it and carry on cheaply. See [Checkpoints and the break guard](#checkpoints-and-the-break-guard-every-level). |
+| `/handoff` | **Handoff.** Saves where the work stands to `HANDOFF.md`, in any session, so you can clear or close it and carry on cheaply, or so another person can pick it up. See [Checkpoints and the break guard](#checkpoints-and-the-break-guard-every-level). |
+| `/cp` | Short name for `/handoff`. |
 
 ### Promotion gates
 
@@ -62,18 +63,36 @@ and the main session checks it after each subagent. Nobody kills a process they 
 
 ## Checkpoints and the break guard (every level)
 
-`/cp` writes a short note (goal, done, next, decided, open) to `STATE.md` in the repository or
-worktree root, otherwise in the current folder. In a repository it makes git ignore the file. It
-refuses to overwrite a `STATE.md` that git tracks or that `/cp` didn't write. If a folder has its
-own handover rules, or other people also work in it (you would overwrite each other's
-`STATE.md`), `/cp` uses that folder's handover file or asks.
+`/handoff` (alias `/cp`) writes a short note (status, files, decisions, next action, parked work)
+to `HANDOFF.md`, from what is already in the conversation. The layout is the same in both of its
+two situations. The folder's own instructions (`CLAUDE.md`, `AGENTS.md` or similar) always win.
+
+| | **Private** | **Shared** |
+|---|---|---|
+| When | Your own project or a chat, including a folder synced only between your own devices | The folder has handoff rules, or other people work in it |
+| File | `HANDOFF.md` in the repository or worktree root, otherwise the current folder | The project's shared `HANDOFF.md`, or what the instructions name |
+| Git | Ignored | Left to the folder's rules |
+| Existing content | Replaced; unfinished other work is kept under *Parked* | Merged; other people's entries are kept, and the file is never deleted |
+| Loaded by the hooks | Yes: its first line is the marker `<!-- cp:state -->` | No: it has no marker |
+
+In a shared folder, if someone else is editing or the sync may be out of date, `/handoff` leaves the
+file alone and writes a dated note under `Updates/` next to it. It does not overwrite a
+`HANDOFF.md` that git tracks or that it didn't write as its private file: it stops or asks. When everything is finished, it
+deletes its private file.
+
+`STATE.md` is the older name of the private file. One that carries the marker and that git doesn't
+track is still loaded (of the two files, the newer wins) and is renamed or merged into `HANDOFF.md`
+at the next `/handoff`.
+
+**Known limit:** git silently overwrites ignored files. If you check out or merge a branch that
+tracks a `HANDOFF.md`, your private one in that folder is replaced without a warning.
 
 Four optional hooks in `hooks/session-state.js` go with it (the installer prints the
 `settings.json` snippet):
 
 - **Loader** (`SessionStart`): after `/clear` and in a new session in the same folder, hands
-  `STATE.md` to Claude as a note to check, not as instructions. It loads only a file written by
-  `/cp` that git doesn't track, and cuts a very long one. If there is none to load here, it names up
+  the private `HANDOFF.md` to Claude as a note to check, not as instructions. It loads only a file
+  that starts with the marker and that git doesn't track, and cuts a very long one. If there is none to load here, it names up
   to three such checkpoints from the repository's other worktrees (main checkout included), newest
   first, with title, age, branch and path, never the rest of the file.
 - **Break guard** (`UserPromptSubmit`): after a long break in a big session the prompt cache has
@@ -82,13 +101,13 @@ Four optional hooks in `hooks/session-state.js` go with it (the installer prints
   continue where you are.
 - **Idle checkpoint** (`Stop` with `asyncRewake`, and `SessionEnd`): after a turn it counts down in
   the background. When a big session has had no input for 50 minutes, it wakes Claude once to run
-  `/cp` and nothing else, while the cache is still warm. The `SessionEnd` hook cancels the countdown
+  `/handoff` and nothing else, while the cache is still warm. The `SessionEnd` hook cancels the countdown
   when the session ends or is cleared, so **keep both hooks or neither**.
 
 The idle checkpoint and the break guard fit together: one saves the work before the cache expires,
 the other holds your first message afterwards so you can `/clear` and continue from that file.
 
-**Checkpoint before the break, not after it:** once the cache has expired, `/cp` itself pays for
+**Checkpoint before the break, not after it:** once the cache has expired, `/handoff` itself pays for
 the whole context. The cache lasts about an hour on a subscription and 5 minutes by default with an
 API key.
 
@@ -113,7 +132,7 @@ The guard and the idle checkpoint are set with environment variables, for exampl
 
 The guard stays silent for:
 
-- commands such as `/clear` and `/cp`, and automated messages (anything starting with `/`, `<`,
+- commands such as `/clear` and `/handoff`, and automated messages (anything starting with `/`, `<`,
   `[` or `Another Claude session`, even if you typed it)
 - sessions that schedule their own loops or tasks, and a prompt the session has already answered
 - headless runs (`claude -p`), where nobody could send the message again
@@ -127,17 +146,27 @@ The idle checkpoint stays silent:
 - when the session is small or was just compacted, and in headless runs (`claude -p`)
 - after its own checkpoint turn, until another turn has ended
 - when you or Claude were active after the countdown started, or the session has ended
-- when `STATE.md` was saved within the two minutes before the last answer: it already covers the work
+- when the private checkpoint was saved within the two minutes before the last answer: it already covers the work
 - when the countdown ends far too late, for example because the computer slept
 
 Its limits:
 
 - The app has to stay open and the computer awake.
 - It doesn't start after a turn you interrupted.
-- In a permission mode that asks, `/cp` waits for your approval, possibly until the cache is gone.
+- In a permission mode that asks, `/handoff` waits for your approval, possibly until the cache is gone.
 - A wait of 60 minutes or more never fires: the hook's `timeout` of 3600 seconds ends it first.
 - With an API key the cache lasts 5 minutes by default, so 50 minutes is too late. Set
   `IDLE_CP_MINUTES` below 5, or leave these two hooks out.
+
+When the idle checkpoint runs `/handoff`, nobody can answer: wherever the skill would ask, or is
+unsure about a shared handoff, it writes nothing and says so.
+
+### Using the handoff in another assistant
+
+Copy `skills/handoff/SKILL.md` unchanged into the folder, or anywhere the assistant can read it, and
+point to it from that folder's instructions, for example: "To save or hand over the work, follow
+`SKILL.md` at <path>." Without the hooks nothing loads the file by itself, so ask the next
+conversation to read `HANDOFF.md`. This has not been tried in a second assistant yet.
 
 **Side tasks:** the global rules also tell Claude to sort unrelated work that comes up mid-task: do
 it now, hand the reading to a helper, propose a fresh session with a brief, or note it for later.
@@ -192,7 +221,8 @@ skills:
 ```
 skills/
   np/ npp/ npa/          the lifecycle commands
-  cp/                    checkpoint to STATE.md
+  handoff/               save where the work stands to HANDOFF.md (private or shared)
+  cp/                    short name for handoff
   merge-pr/              safe merges in the background (conflicts, tests, stacked PRs, L3 auto-merge)
   prove-bug/             no fix until the cause is proven with a failing test, then mutation-checked
   release/               end-to-end release that stops for an explicit go before production
@@ -203,7 +233,7 @@ claude-md/
   global.CLAUDE.md       goes to ~/.claude/CLAUDE.md: levels, orchestration, PR categories, working rules
   projects-root.CLAUDE.md  goes to <projects root>/CLAUDE.md: layout per level, your environment
 hooks/bash-guard.js      optional PreToolUse hook that blocks in-place sed/heredoc edits and similar
-hooks/session-state.js   optional STATE.md loader, break guard and idle checkpoint; also used by /cp
+hooks/session-state.js   optional HANDOFF.md loader, break guard and idle checkpoint; also used by /handoff
 install.sh
 CLAUDE.md, docs/         this repo's own project docs (it is itself an L3 project); not installed
 ```
@@ -212,8 +242,8 @@ CLAUDE.md, docs/         this repo's own project docs (it is itself an L3 projec
 
 Requirements: Claude Code and bash. Linux and macOS have bash built in; on Windows, use
 [Git Bash](https://git-scm.com/downloads) (it comes with Git for Windows). L3 also needs `git` and
-the [GitHub CLI](https://cli.github.com/) (`gh auth login`). The optional hooks need Node.js; `/cp`
-works without it, but then nothing loads `STATE.md` by itself.
+the [GitHub CLI](https://cli.github.com/) (`gh auth login`). The optional hooks need Node.js; `/handoff`
+works without it, but then nothing loads `HANDOFF.md` by itself.
 
 The argument is your **projects root**: the folder your L2/L3 projects will live in. It is
 created if it doesn't exist.
@@ -242,7 +272,26 @@ cd Claude-Code-Project-boost
 - It prints the `settings.json` snippet for the optional hooks rather than editing your settings.
   Keep only the ones you want.
 
-Then:
+### Upgrading an existing install
+
+Running `install.sh` again without `--force` adds new files, such as the `handoff` skill, and keeps
+every file you already have. The old `/cp` skill and hook would stay, and with the old hook even
+`/handoff` still writes `STATE.md`. To get the new versions:
+
+1. Pull the repository.
+2. In `~/.claude`, move these aside (rename or back them up): `hooks/session-state.js`,
+   `skills/cp/SKILL.md`, `skills/np/SKILL.md`, `skills/npp/SKILL.md`, `templates/UPGRADES.md` and,
+   if it exists, `CLAUDE.np-example.md`.
+3. Run `install.sh` again with the same projects root. It installs the missing files.
+4. Merge the *Checkpoints* and *Side tasks* changes from `CLAUDE.np-example.md` into your
+   `~/.claude/CLAUDE.md`, and carry over any edits of your own from the files you moved aside.
+5. In each L3 project, run `/np update`.
+
+`./install.sh "<projects root>" --force` is the shortcut, but it overwrites **every** installed
+skill, agent, template and hook file with the repository's version, including ones you edited, and
+any `CLAUDE.np-example.md`. It never overwrites a `CLAUDE.md`. Back up your edits first.
+
+Then, after a first install:
 1. Fill in the *Environment* section of `<projects root>/CLAUDE.md` (OS, installed tools).
 2. Read `~/.claude/CLAUDE.md` and adjust it to how you work. It is opinionated: it challenges
    before building, requires visual checks for UI work, fact-checks docs, and so on.

@@ -12,7 +12,7 @@ Scope, decisions and timeline: `docs/PLAN.md`. Which doc covers what: `docs/READ
 
 ## What this is
 
-Tool — a level-based project workflow for Claude Code (`/np`, `/npp`, `/npa`, `/cp`, L2/L3
+Tool — a level-based project workflow for Claude Code (`/np`, `/npp`, `/npa`, `/handoff` and its alias `/cp`, L2/L3
 templates, L3 agents, PR risk categories), packaged with an installer so other Claude Code users can use it.
 For Claude Code users on Linux, macOS and Windows. **The repo is public**: anything committed is
 published, which makes leaking personal data the highest risk.
@@ -20,7 +20,7 @@ published, which makes leaking personal data the highest risk.
 ## Stack
 
 - bash installer (`install.sh`; Linux, macOS, Git Bash on Windows), Markdown skills, agents,
-  templates and example CLAUDE.md files, optional Node.js hooks (shell guard, STATE.md loader,
+  templates and example CLAUDE.md files, optional Node.js hooks (shell guard, HANDOFF.md loader,
   break guard, idle checkpoint). No build, no hosting: users clone the public GitHub repo. A release is a tagged
   version.
 
@@ -46,11 +46,11 @@ because the file is not in the repo.
 ## Layout
 
 ```
-skills/        /np /npp /npa /cp, merge-pr, prove-bug, release
+skills/        /np /npp /npa /handoff (/cp alias), merge-pr, prove-bug, release
 agents/        implementer, code-reviewer, regression-tester, docs-updater, merger
 templates/     L2/ and L3/ files the skills create; UPGRADES.md (numbered steps for /np update)
 claude-md/     global.CLAUDE.md -> ~/.claude/CLAUDE.md; projects-root.CLAUDE.md -> <projects root>/CLAUDE.md
-hooks/         bash-guard.js, session-state.js (loader, break guard, idle checkpoint, /cp path) + their tests
+hooks/         bash-guard.js, session-state.js (loader, break guard, idle checkpoint, /handoff path) + their tests
 install.sh     fills {{PROJECTS_ROOT}}, copies into ~/.claude
 docs/          this project's own docs (not installed)
 ```
@@ -71,6 +71,8 @@ docs/          this project's own docs (not installed)
   The installer stays bash (Git Bash on Windows); it must also run on macOS's bash 3.2.
 - Every decision taken goes in the Decision Log the same day; the plan's checkboxes stay current.
 - English only.
+- `skills/handoff/SKILL.md` is the source copy, also meant to be copied unchanged into other
+  assistants: change it only here, and keep it working without hooks.
 
 ## High-risk areas (deep review + owner sign-off)
 
