@@ -61,7 +61,7 @@ cat <<EOF
 
 Done: $installed installed, $skipped skipped.
 
-Optional hooks for $DEST/settings.json: shell guard (PreToolUse), STATE.md loader
+Optional hooks for $DEST/settings.json: shell guard (PreToolUse), HANDOFF.md loader
 (SessionStart), break guard (UserPromptSubmit) and idle checkpoint (Stop and SessionEnd, keep both
 or neither). Each one is optional: keep only those you want.
 

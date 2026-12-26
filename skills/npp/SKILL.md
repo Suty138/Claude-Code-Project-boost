@@ -70,9 +70,11 @@ docs/guides/<file>.md`, files `design.md`, `style.md`, `voice.md`, `competitors.
 gate's guides sentence. Write no guide now: they are written later, before Phase 1 code. Show
 the owner the diff first; then the git
 and GitHub steps of `/np` → *L3 Project* (model check, identity check, private repo after
-confirming). Before the first commit, make sure `.gitignore` (create it if missing) has the line
-`/STATE.md`: a `/cp` checkpoint saved before `git init` would otherwise be committed. First commit:
-everything else, including the PoC as decided.
+confirming). Before the first commit, make sure `.gitignore` (create it if missing) has the lines
+`/HANDOFF.md` and `/STATE.md`: a `/handoff` file saved before `git init` would otherwise be
+committed. A `HANDOFF.md` whose first line is not `<!-- cp:state -->` is the project's own shared
+one: leave its line out and tell the owner. First commit: everything else, including the PoC as
+decided.
 
 ## Every promotion
 
